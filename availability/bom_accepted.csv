@@ -15,7 +15,7 @@ C_LR_HF_TX1,C_LR_HF_TX1 (+1),1.2 pF C0G 0402 high-Q,GJM1555C1H1R2BB01D,Murata,2,
 C_XV_LNA_OUT,C_XV_LNA_OUT,5.1 pF C0G 0402 high-Q,GJM1555C1H5R1BB01D,Murata,1,fitted,standard 0402,108827,53.0,0.089,Singapore,23237,7.0,0.0478,Singapore,101870,17.0,0.1,Singapore,Mouser + Farnell + Digi-Key,,round 13,
 C_ACTIVATE_SS,C_ACTIVATE_SS (+1),47 nF X7R 0402,GRM155R71E473KA88D,Murata,2,fitted,standard 0402,0,53.0,0.098,Philippines,68991,17.0,0.0198,Japan,1176,17.0,0.11,Philippines,Farnell + Digi-Key,,round 13,
 L_XV_LNA_BIAS,L_XV_LNA_BIAS,1.8 nH 0402,LQG15HS1N8S02D,Murata,1,fitted,standard 0402,56952,12.0,0.089,Japan,5130,26.0,0.0327,Japan,38855,19.0,0.1,Japan,Mouser + Farnell + Digi-Key,,round 13,
-D_ACTIVATE,D_ACTIVATE (+2),Schottky 60 V 1 A,RB160VAM-60TR,ROHM,3,fitted,in repo,44191,12.0,0.426,Thailand,4450,16.0,0.417,Thailand,13681,12.0,0.48,Thailand,Mouser + Farnell + Digi-Key,,round 7,
+D_ACTIVATE,D_ACTIVATE (+2),Schottky 40 V 1 A,RB160VAM-40TR,ROHM,3,fitted,in repo,8177,8.0,0.43,Thailand,3615,12.0,0.42,Thailand,24083,8.0,0.48,Thailand,Mouser + Farnell + Digi-Key,,round 35,
 Y_CAM_EXTCLK,Y_CAM_EXTCLK,27 MHz MEMS XO,DSC1001CI1-027.0000,Microchip,1,fitted,same footprint,864,16.0,0.693,Thailand,,,,not carried / not checked,131,34.0,1.03,Thailand,Mouser + Digi-Key,,round 13,
 U_XV_BOOST,U_XV_BOOST,5 V boost (S4 PA),MCP1640D-I/MC,Microchip,1,fitted,same footprint,638,13.0,0.719,Malaysia,,,,not carried / not checked,24,24.0,0.81,Malaysia,Mouser + Digi-Key,,round 13,tube packaging
 U_AON_LDO,U_AON_LDO (+1),3.3 V nano-Iq LDO,XC6504A331MR-G,Torex,2,fitted,in repo,2705,9.0,0.435,Japan,1,32.0,0.507,Japan,3,16.0,0.47,Japan,Mouser + Digi-Key,,round 13,single source: buy dev qty now
@@ -65,3 +65,5 @@ U_ACTIVATE_BOOST,U_ACTIVATE_BOOST (+1),33 V boost,TPS61175PWPR,Texas Instruments
 U_AWR_FLASH,U_AWR_FLASH,radar QSPI NOR 8 Mb,MX25V8035FZNI,Macronix,1,fitted,need,,,,not carried / not checked,,,,not carried / not checked,9678,52.0,,Taiwan,Digi-Key,,round 15,confirm AWR1843 boot-ROM support
 Q_ISO,"Q_ISO.., Q_USB_OR (x4)",P-FET 60 V,BUK6D120-60PX,Nexperia,4,fitted,in repo,48,53.0,0.648,Malaysia,3565,22.0,0.634,Malaysia,0,20.0,0.73,Malaysia,Mouser + Farnell,,round 13,replaces DMP6110SVT-7
 U_DEV_CAN,U_DEV_CAN,CAN FD transceiver (dev),TJA1462BTK/0Z,NXP,1,fitted,need,22842,16.0,1.22,United States/Thailand,2239,16.0,1.19,Thailand,5843,16.0,1.37,Thailand,Mouser + Farnell + Digi-Key,,round 13,replaces EOL TCAN1042GVDQ1
+C_ACTIVATE_OUT,C_ACTIVATE_OUT_1..3 (+6),Cutter boost output 4.7 uF 50 V X7R 0805,C2012X7R1H475K125AC,TDK,9,fitted,in repo,165414,24.0,0.52,Japan,27445,34.0,0.60,China,53775,36.0,0.59,Japan,Mouser + Digi-Key,,round 35,Farnell lot is China origin: buy at Mouser / Digi-Key
+R_EFUSE_OV,R_EFUSE_OV (+2),eFuse OVP divider 158k 1% 0402,CRCW0402158KFKED,Vishay,3,fitted,in repo,74181,18.0,0.09,Taiwan,,,,,63778,21.0,0.10,Taiwan,Mouser + Digi-Key,,round 35,Farnell: multiple matches (no single line)

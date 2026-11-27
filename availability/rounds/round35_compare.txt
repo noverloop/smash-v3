@@ -1,0 +1,7 @@
+line                 MPN                          |     MOUSER st lt price coo     |            FARNELL             |            DIGIKEY             | life
+C_ACTIVATE_OUT_1+8 R C2012X7R1H475K125AC          |  165414   24w    0.52 Japan     |   27445 34.0w    0.60 China     |   53775   36w    0.59 Japan     | 
+C_ACTIVATE_OUT_1+8 R GRM21BC71H475KE11L           |       0   53w    0.52 Japan     |       0 20.0w    0.28 Japan     |       0   17w    0.31 Japan     | 
+D_ACTIVATE+2 R35     RB160VAM-40TR                |    8177    8w    0.43 Thailand  |    3615 12.0w    0.42 Thailand  |   24083    8w    0.48 Thailand  | 
+R_EFUSE_OV+2 R35     CRCW0402158KFKED             |   74181   18w    0.09 Taiwan    |                        - |   63778   21w    0.10 Taiwan    | 
+
+Digi-Key rows not in the upload:

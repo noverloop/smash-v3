@@ -26,3 +26,4 @@ U_XV_MIX,LTC5552IUDB#TRMPBF,HMC1048ALC3B + TQP3M9036,Analog Devices + Qorvo,1,29
 C_*_4U7 (4.7uF/LV),C0603C475K8PACTU,GRM188R61A475KE15D,Murata,10,,,,,,,,,,,,,,,round 31 (pending),same 0603 0.8 mm X5R 10 V,none (sourcing only)
 D_ACT_WIRE,RB550ASA-30FHT2RB,BAS3005S02LRHE6327XTSA1,Infineon,16,,,,,,,,not carried / not checked,,,,not carried / not checked,Mouser (listed; stock unconfirmed),,round 33 + Octopart,"TSLP-2-17 1.0x0.6, I_FSM 2 A; not at Farnell / Digi-Key",none (sourcing only)
 D_ACT_WIRE,RB550ASA-30FHT2RB,"PMEG3005EL,315",Nexperia,16,0,53,0.32,Malaysia,0,54,0.39,Malaysia,9806,30,0.20,Malaysia,Digi-Key,,round 33,SOD882 1.0x0.6; check wafer fab (Nexperia rule),none (sourcing only)
+C_ACTIVATE_OUT,C2012X7R1H475K125AC,GRM21BC71H475KE11L,Murata,9,0,53.0,0.52,Japan,0,20.0,0.28,Japan,0,17.0,0.31,Japan,none (not stocked),,round 35,X7S (vs X7R): same 0805 1.25 mm land; no stock at any supplier,same land

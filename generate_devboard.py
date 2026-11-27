@@ -340,7 +340,8 @@ def build_diag(d) -> dict:
     N("GND").connect(fast.pin("4"))                                 # DS Table 5-1: reserved, connect to GND
     cap_to_gnd(d, V3, "100nF", ref="C_DEV_ISENSE", **T)
     # (2026-11-23, user) a REAL tower (cells inside) is fed through its aft
-    # EXT POWER contact (→ D_EXT_IN on aft_end → BAT_PROT; its interlock
+    # EXT POWER contact (→ D_EXT_IN + U_EXT_EFUSE on power_board → BAT_PROT; its interlock
+    # OLD: → D_EXT_IN on aft_end → BAT_PROT
     # isolates the cells), switched by the probe MCU (DEV_TWR_PWR_EN). Set the
     # bench supply to ≈ 5.6 V for a real tower, 3.0-4.0 V (cell emulation on
     # BAT_RAW) for the flat tower — the two outputs are never on together.
@@ -382,9 +383,11 @@ def build_diag(d) -> dict:
                 N(f"TWR_SEAT_{k}").connect(qs.pin("1"))
     seat_interlock("DEV_FLAT_PWR_SRC", "PWR")              # flat supply off while seated
     # HARDWARE OVERVOLTAGE CUT-OFF: DEV_FEED above ≈ 5.9 V (374k/100k into the
-    # MAX9117's 1.252 V reference) turns both power paths off, whatever the
-    # firmware does — a mis-set bench supply never reaches the tower's BAT_PROT
-    # converters (6 V abs max) or Q_ISO (±12 V).
+    # MAX9117's 1.252 V reference) turns the tower path off, whatever the
+    # firmware does. The tower has its own D_EXT_IN + U_EXT_EFUSE (OVP) on
+    # power_board; this cut-off is a second layer in front of it, keeping a
+    # mis-set bench supply off the BAT_PROT converters (6 V abs max) and Q_ISO (±12 V).
+    # OLD: turns both power paths off; the dev cut-off was the tower's protection
     from smash.parts.protection import add_max9117exk
     ovp = add_max9117exk(d, ref="U_DEV_OVP", **T)
     N(V3).connect(ovp.pin("VCC")); N("GND").connect(ovp.pin("VEE"))
@@ -409,7 +412,9 @@ def build_diag(d) -> dict:
         qo = add_ru1j002yntcl(d, ref=f"Q_DEV_OVP_{tag}", **T)
         N(f"DEV_{tag}_PWR_LSG").connect(qo.pin("3")); N("GND").connect(qo.pin("2"))
         N(sig).connect(qo.pin("1"))
-    # the 5.9 V comparator also drives the flat path (anything above it is above 4.37 V too)
+    # the 5.9 V comparator drives the tower path only; the flat path has its own
+    # 4.37 V comparator (U_DEV_OVP_FLAT), which covers anything above 5.9 V too
+    # OLD: the 5.9 V comparator also drives the flat path
 
     # ── bus switches → tower debug lines (enabled only once the tower's VDD is seen) ──
     chans = [("MP25_SWDIO", "SWDIO"), ("MP25_SWCLK", "SWCLK"), ("MP25_NRST", "NRST"),
@@ -476,7 +481,9 @@ def build_diag(d) -> dict:
             N(V3).connect(bs.pin(f"{c}~{{OE}}"))
             N("GND").connect(bs.pin(f"{c}A")); N("GND").connect(bs.pin(f"{c}B"))
     res_between(d, "TWR_VDD", "DEV_TWR_VDD_SENSE", "10k", ref="R_DEV_TWR_VDD1", **T)
-    res_between(d, "DEV_TWR_VDD_SENSE", "GND", "20k", ref="R_DEV_TWR_VDD2", **T)
+    # 1 M to GND: ≈ 3 µA from a docked tower's 3V3_AON (a known offset on the
+    # shelf-current reading); PA1 reads ≈ 3.0 V with the tower present, 0 V absent
+    res_between(d, "DEV_TWR_VDD_SENSE", "GND", "1M", ref="R_DEV_TWR_VDD2", **T)
 
     # ── aft fixture: one spring pin per tower aft contact (same contact map) ──
     fx, fy = FIXTURE_CENTRE
@@ -560,7 +567,10 @@ def build_diag(d) -> dict:
             ("D_DEV_LED_3V3", V3, "1k", add_ltst_c190gkt),
             ("D_DEV_LED_TWR", "TWR_EXT_VIN", "1k", add_ltst_c190gkt),     # socket powered (never on the cells)
             ("D_DEV_LED_FLAT", "BAT_RAW", "1k", add_ltst_c190gkt),        # flat tower powered
-            ("D_DEV_LED_HV", "ACTIVATE_HV", "4.7k", add_ltst_c190krkt))  # 7.9–15.9 V: 1.2–3.0 mA, ≤ 41 mW in the 0402
+            # D_DEV_LED_HV: armed 7.9–15.9 V → 1.2–3.0 mA, ≤ 41 mW in the 0402; also
+            # glows ≈ 0.6 mA at the ≈ 4.7 V idle level (boost off) whenever COMP_5V_RAW is up
+            # OLD: lit only at 7.9–15.9 V
+            ("D_DEV_LED_HV", "ACTIVATE_HV", "4.7k", add_ltst_c190krkt))
     for ref, net, rv, fn in leds:
         led = fn(d, ref=ref, **T)
         res_between(d, net, f"{ref}_A", rv, ref=f"R_{ref[2:]}", **T)
@@ -580,18 +590,23 @@ def build_diag(d) -> dict:
     # ── rail monitor: 3 × ADS7138 (8-ch 12-bit, I²C1 with the PAC1941) log every
     # reachable rail + the power handshake lines at each bring-up stage. AVDD =
     # DEV_3V3 is the reference (FSR 3.3 V). Each input: series / divider into
-    # 10 nF at the pin (τ ≈ 0.5–1 ms). Rails ≤ 3.3 V: 100 k series (no DC load);
-    # above: dividers (main-state rails only, no standby load). ──
+    # 10 nF at the pin (τ ≈ 0.5–1 ms). Rails below 3.3 V: 100 k series (no DC
+    # load); 3.3 V and above on main-state rails: dividers, so an over-voltage
+    # still reads below full scale. Standby rails (3V3_AON, TMR_VDD) stay
+    # series-only (no load on the shelf current) and read clipped at DEV_3V3.
+    # BAT_PROT is live on the shelf too: its 100k/100k divider draws ≈ 15–20 µA
+    # constant at the 3.0–4.07 V pack (dev board only).
+    # OLD: dividers only on main-state rails, so no standby load ──
     from smash.parts.devboard import add_ads7138irter
     MON = (  # (addr R to GND, [(net, top, bottom or None)] × 8)
-        ("11k", [("COMP_3V3", "100k", None), ("COMP_1V8_AON", "100k", None),
+        ("11k", [("COMP_3V3", "100k", "100k"), ("COMP_1V8_AON", "100k", None),
                  ("COMP_0V82", "100k", None), ("COMP_0V9", "100k", None),
                  ("COMP_1V8", "100k", None), ("COMP_1V35", "100k", None),
                  ("COMP_2V8", "100k", None), ("COMP_5V", "100k", "100k")]),
         ("33k", [("COMP_5V_RAW", "100k", "100k"), ("REG_IN_MAIN", "100k", "100k"),
-                 ("3V3", "100k", None), ("3V3_AON", "100k", None),
+                 ("3V3", "100k", "100k"), ("3V3_AON", "100k", None),
                  ("TMR_VDD", "100k", None), ("MAG_1V8", "100k", None),
-                 ("ACTIVATE_HV", "1M", "82k"), ("AWR_1V2", "100k", None)]),
+                 ("ACTIVATE_HV", "360k", "82k"), ("AWR_1V2", "100k", None)]),
         ("100k", [("AWR_1V3", "100k", None), ("AWR_1V8", "100k", None),
                   ("PMIC_PWR_OK", "100k", None), ("PWR_HOLD", "100k", None),
                   ("RADAR_EN", "100k", None),
@@ -639,7 +654,10 @@ def build_diag(d) -> dict:
 
     # ── antenna test ports (u.FL) on the tower's slot feeds ────────────────
     # They sit on the slot side of the feed matches (the tiles are production
-    # boards): into 50 Ω, S1 reads ≈ 3.3 dB low at 2.44 GHz, S4 ≈ 0.7 dB at 4.7 GHz.
+    # boards). S1 is an off-resonance slot (≈ 2.77 GHz) behind the fixed
+    # C_ANT_S1_DCBLK / C_ANT_S1_SHUNT match; S4 is behind C_ANT_S4_MATCH. The
+    # conducted offset into 50 Ω has not been re-derived from the current sim.
+    # OLD: into 50 Ω, S1 reads ≈ 3.3 dB low at 2.44 GHz, S4 ≈ 0.7 dB at 4.7 GHz.
     for net in ("ANT_HF_S1", "ANT_HF_S4"):
         uf = DB.add_u_fl_r_smt_1(d, ref=f"J_DEV_{net[4:]}", **T)
         # Hirose land: pad 3 = SIG (the small centre pad), pads 1/2 = the shell's GND tabs
@@ -785,8 +803,9 @@ SHUNT_RAILS = {"BAT_PROT": "power_board", "3V3": "power_board",
                "COMP_5V": "power_board", "COMP_3V3": "power_board"}
 SHUNT_PN = ("Panasonic", "ERJ-2BSFR10X")          # 0.1 Ω 1 % 0402, 1/6 W
 # Shunts whose tile peak would overload 0.1 Ω: the radar's BAT_PROT carries its
-# bucks in DESCENT + chirp, ≈1.1–1.3 A at a 2.5–3.0 V pack (sim/battery/loads.py)
-# → 0.1 Ω = 175 mW / 132 mV; 10 mΩ = 17 mW / 13 mV.
+# bucks in DESCENT + chirp from the 3.0–4.07 V pack; ≤ ≈1.1–1.3 A (the lower-voltage
+# figure bounds it) → 0.1 Ω = 175 mW / 132 mV; 10 mΩ = 17 mW / 13 mV (still fine).
+# OLD: ≈1.1–1.3 A at a 2.5–3.0 V pack (sim/battery/loads.py)
 SHUNT_OVERRIDES = {("BAT_PROT", "radar_module"):
                    ("10m", "Panasonic", "ERJ-2LWFR010X", "0.01 Ω 1 % 0402")}
 _SHUNTS: dict = {}                                 # (tile, rail) → split net name
@@ -1290,7 +1309,7 @@ def area_report(d, boards) -> str:
             f"({100 * faces['bottom'] / (w * h):.0f} %)")
 
 
-COLLAR_BORE_D_MM, COLLAR_OD_MM, COLLAR_H_MM, COLLAR_CHAMFER_MM = 36.2, 44.0, 8.0, 2.5
+COLLAR_BORE_D_MM, COLLAR_OD_MM, COLLAR_H_MM, COLLAR_CHAMFER_MM = 36.2, 50.0, 8.0, 2.5   # wall r 18.1-25.0: the M2 counterbores (r 22.5 ± 1.9) sit inside it
 
 
 def write_fixture_collar(out_dir) -> pathlib.Path:
@@ -1547,8 +1566,10 @@ def add_lds_stubs(pcb) -> int:
 
 
 # (2026-11-21, user: "too close") lanes round-robin over 4 inner layers:
-# 0.40 mm pitch per layer = 0.30 mm gaps (4x the 0.075 min), and a track on one
-# layer sits over a 0.1 mm-offset neighbour, not stacked on another track
+# 0.48 mm pitch per layer = 0.355 mm gaps; 0.24 mm pitch on the spill layers =
+# 0.115 mm gaps (vs the 0.100 mm min clearance), and a track on one layer sits
+# over an offset neighbour, not stacked on another track
+# OLD: 0.40 mm pitch per layer = 0.30 mm gaps (4x the 0.075 min), 0.1 mm offset
 BUS_LAYERS = ("In2.Cu", "In3.Cu", "In4.Cu", "In5.Cu")
 BUS_SPILL = ("In1.Cu", "In6.Cu")         # a reused angle whose spans would touch
 BUS_STEP_MM, BUS_W_MM = 0.12, 0.125     # 0.48 mm apart on a layer (4 layers), 0.24 on the overflow layers
@@ -1805,7 +1826,8 @@ def write_panel_variant(pcb, lay) -> dict:
             ring = ring.union(notch)
         tabs = _tabs(mm.get("cast_deg", []), key)
         for t, gap_deg in tabs:
-            # tab + bites fit the castellation-free gap (pad Ø ~0.6 + 0.3 mask margin each side)
+            # tab + bites fit the castellation-free gap (1.2 mm = CAST_PAD_MM Ø0.70 + 0.25 mask margin each side)
+            # OLD: pad Ø ~0.6 + 0.3 mask margin each side
             free = math.radians(gap_deg) * ROUT_MM[0] - 1.2
             tab_w = max(0.8, min(TAB_W_MM, free))
             hw = math.degrees(tab_w / 2 / ROUT_MM[0])
@@ -1895,7 +1917,7 @@ def write_panel_variant(pcb, lay) -> dict:
         "otherwise probe across the resistor. The bus via joins at the resistor's outer "
         "pad. Lift a shunt to isolate a tile. The tower boards keep the plain rail name.\\n"
         "- Rail monitor U_DEV_MON1-3 (ADS7138, I²C1 0x11 / 0x12 / 0x13): series 100 k "
-        "(dividers above 3.3 V) into 10 nF at each input; the inputs are clamped to "
+        "(dividers on the main-state rails from 3.3 V up) into 10 nF at each input; the inputs are clamped to "
         "DEV_3V3, so keep the strip powered while the tower is.\\n")
     return {"n_slots": len(polys), "n_tabs": ntab, "n_bites": len(bites), "fab": fab}
 

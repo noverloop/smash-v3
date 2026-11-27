@@ -76,7 +76,7 @@ radar / QPD), 39.7 mm with the camera nose.
   **User.Comments**, both faces: the band r 9.0–14.5 mm). The power↔compute gap
   is 3.0 mm only if every facing pair of parts totals ≤ 2.7 mm. Inside the
   band, power_board top may carry parts up to 2.1 mm (L_BOOST_COMP,
-  L_BOOST_COMP_B 2.1, L_ACTIVATE 2.0, C_ACTIVATE_OUT_1-3 1.8) and
+  L_BOOST_COMP_B 2.1, L_ACTIVATE 2.0) and
   companion_compute bottom keeps to ≤ 0.6 mm. Outside the band, power_board top
   stays ≤ 1.75 mm (the compute bottom's 0.95 mm MPU/DDR decoupling sits within
   r 8.6). **The spacer is designed to 3.0 mm**: the parts as delivered still sit
@@ -108,8 +108,8 @@ radar / QPD), 39.7 mm with the camera nose.
   library footprint differed (`smash/parts/lands.py`, one datasheet reference
   per part): AWR1843 Ø0.40 NSMD balls (0.40 mm between balls), SOT23 FETs,
   TPS62822, LP5907, LTC3124, MCP9808, ADF4351, DSC1001, SiT1533 and LR2021
-  lands trimmed to the datasheet; TPS61175 thermal pad, PNS40010 and
-  PESD36VS1UL lands enlarged to the datasheet.
+  lands trimmed to the datasheet; TPS61175 thermal pad and PNS40010
+  lands enlarged to the datasheet.
 - **Pre-routed copper is a starting point**: castellation escape stubs (0.4 mm
   on power nets), the LDS sleeve bus of signal lanes (power rails are NOT in
   the dev-board bus: route them as pours per their net class), and the
@@ -150,7 +150,7 @@ radar / QPD), 39.7 mm with the camera nose.
 - **Locked placements** (`application/src/smash/data/locked_placements.json`,
   each with a reason) are mechanical/thermal/RF constraints — talk to us before
   moving them. Notably: the launch piezo cluster and the crown ESD protection
-  (U_ESD_AFT1-7, D_EXT_VIN_TVS, D_ACT_COL*_TVS) on aft_end top (they sit in the
+  (U_ESD_AFT1-7, D_CAN_TVS) on aft_end top (they sit in the
   floor plate's underside pocket; each crown lane is clamped there before it
   runs up the stack, through its aft castellation), the cell − pin PTHs and + wire pads
   (P_CELL_PIN_NEG1-3, P_CELL_WIRE_POS1-3, under the bore grooves), radar AoP,
@@ -192,6 +192,9 @@ radar / QPD), 39.7 mm with the camera nose.
   | companion_compute | PMIC_NRST | U_PMIC 31 | 230.1° |
   | companion_compute | PMIC_WAKEUP | U_PMIC 30 | 254.4° |
 
+- **power_board — U_ACTIVATE_DAC** (cutter-rail set point): its VDD is the DAC's
+  reference; keep it next to the 3V3 buck's output caps COUT1_1/2 (they are the
+  10 µF Microchip asks for beside the 0.1 µF C_ACTIVATE_DAC).
 - **wakeup_board — antenna matches**: S1 (shared BLE / LR2021) has a fixed
   match between the owner switch U_ANTSW_S1 and the ANT_HF_S1 castellation:
   C_ANT_S1_DCBLK 0.6 pF in series right at the castellation, C_ANT_S1_SHUNT

@@ -132,6 +132,17 @@ def add_rb160vam_60(design, ref: str, **overrides) -> Chip:
                 note=f"Replaces PMEG6010CEJ (China lots) — {_WHY}.", **overrides)
 
 
+def add_rb160vam_40(design, ref: str, **overrides) -> Chip:
+    """ROHM RB160VAM-40TR — Schottky 40 V 1 A, TUMD2SM (the RB160VAM-60's
+    package and land, so its footprint + 3D model). Pins 1 K, 2 A."""
+    pins = [Pin(num="1", name="K", aliases=["Cathode"], type="io"),
+            Pin(num="2", name="A", aliases=["Anode"], type="io")]
+    return _sam(design, ref, pn="RB160VAM-40TR", part_dir="RB160VAM-60", mod="RB160VAM60.kicad_mod",
+                package="TUMD2SM", height_mm=0.7, size_mm=(2.5, 1.3), manf="ROHM",
+                description="Schottky diode 40 V 1 A, TUMD2SM", pins=pins, ring_courtyard=True,
+                note="SamacSys LIB_RB160VAM-60 land + model (same TUMD2M package).", **overrides)
+
+
 def add_vemd5110x01(design, ref: str, **overrides) -> Chip:
     """Vishay VEMD5110X01 — PIN photodiode with daylight-blocking filter
     (790–1050 nm), top-view SMD. Pads 1 + 2 = cathode (both must be

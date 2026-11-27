@@ -1,0 +1,18 @@
+{
+  "_meta": {
+    "manf_pn": "RB160VAM-40TR",
+    "datasheet": "ROHM RB160VAM-40 data sheet 2017/05/16 Rev.001",
+    "datasheet_section": "p.1 Outline + Inner Circuit + Absolute Maximum Ratings + Characteristics; p.5 Dimensions SOD-323HE [SC-108B] (TUMD2M)",
+    "package": "SOD-323HE / SC-108B / TUMD2M (same package and land as RB160VAM-60TR): D 1.4, E 2.0, HE 2.5 (2.3-2.7), A max 0.80",
+    "verified_by": "library check 2026-11-27",
+    "verified_from_pdf": "application/src/smash/parts/sources/RB160VAM-40TR/RB160VAM-40.pdf",
+    "notes": "(1) Cathode = marking-bar end, large terminal; (2) Anode, small terminal. VRM / VR 40 V, Io 1 A, IFSM 10 A (100 µs, one cycle), VF 0.49 typ / 0.55 max @ 0.7 A, IR 50 µA max @ 40 V, Tj 150 °C. Marking G.",
+    "height_max_mm": 0.8,
+    "abs_max_checked": "2026-11-27 from application/src/smash/parts/sources/RB160VAM-40TR/RB160VAM-40.pdf"
+  },
+  "pins": [
+    {"num": "1", "name": "K", "type": "passive", "aliases": ["Cathode"], "note": "large pad",
+     "max_v_to": {"A": 40}, "abs_max_ref": "RB160VAM-40 DS p.1 Absolute Maximum Ratings: VRM 40 V, VR 40 V"},
+    {"num": "2", "name": "A", "type": "passive", "aliases": ["Anode"]}
+  ]
+}

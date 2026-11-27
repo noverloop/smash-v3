@@ -105,7 +105,7 @@ from smash.parts.passives import (
 from smash.parts.sensors import add_iis2mdctr, add_ism330dhcxtr           # noqa: E402
 from smash.parts.swaps_2026_11 import (                                  # noqa: E402
     add_stm32mp257fal3, add_adf4351bcpz_rl7, add_dsc1001ci1_027_0000, add_sit1602bi_12_xxe_40,
-    add_mx25v8035fzni, add_ssm3j372r_lf, add_ru1j002yntcl, add_rb160vam_60, add_vemd5110x01,
+    add_mx25v8035fzni, add_ssm3j372r_lf, add_ru1j002yntcl, add_rb160vam_40, add_vemd5110x01,
     add_lmr10510ysde_nopb, add_ssm3k35ctc_l3f, add_nx7002ak_215, add_ihlp2020bzer100m01,
     add_ncs1_292p, add_pe64904d_z, add_tlv7031dpwr, add_s1318d33_a4t2u4, add_s1318a18_a4t2u4,
     add_xc6504a331mr_g, add_xc6220b181mr_g, add_tja1462btk_0z, add_ism330dlctr, add_usblc6_4sc6,
@@ -123,7 +123,7 @@ from smash.parts.rf import (add_lr2021imltrt, add_tcxo_32m_2016,          # noqa
                             add_adf4351bcpz, add_ltc5549iudb, add_ltc5552iudb, add_grf5126,
                             add_grf2073w)
 from smash.netlist import cap_to_gnd, res_between, ind_between          # noqa: E402
-from smash.parts.protection import (add_pesd36vs1ul, add_ssm3k339r,   # noqa: E402
+from smash.parts.protection import (add_ssm3k339r,   # noqa: E402
                                     add_erj3bsfr20v)
 from smash.parts.passives import add_inductor_we_mapi_74438356047     # noqa: E402
 from smash.export.canonical_netlist import write_canonical_netlist     # noqa: E402
@@ -160,17 +160,26 @@ _AUTO_POWER_RAILS: dict[str, float] = {
     "FLEX_3V3":     3.3,
     "COMP_5V":      5.0,
     "COMP_5V_RAW":  5.0,    # boost output, fin/VM side of the LC filter (rule-sweep F6 — was kind="signal")
-    "COMP_3V3":     3.3,    # PMIC BUCK2 — MP25 IO ring (rule-sweep F6 — was kind="signal")
+    # COMP_3V3: PMIC BUCK4 (rank 1) — MP25 IO ring (rule-sweep F6 — was kind="signal")
+    # OLD: PMIC BUCK2
+    "COMP_3V3":     3.3,
     "COMP_1V8":     1.8,
-    "COMP_1V8_AON": 1.8,
+    "COMP_1V8_AON": 1.8,    # PMIC LDO1 (rank 1, with VDD): MP25 VDDA18AON + PDR_ON + VDDA18USB
     "MAG_1V8":      1.8,    # S-1318A18 → BMM350 VDD (activation_interface)
     "TMR_VDD":      3.3,    # S-1318D33 → RR123 shelf-wake TMR
     "LR_TCXO_3V3":  3.3,    # switched 3V3 → SiT5356 MEMS TCXO
-    "LR_VTCXO":     3.0,    # LR2021 VTCXO output (firmware-set; 3.0 V if the TG2016 fallback is fitted)    # PMIC LDO1 (rank 1, with VDD): MP25 VDDA18AON + PDR_ON + VDDA18USB
+    # LR_VTCXO: LR2021 VTCXO output (firmware-set; 3.0 V if the TG2016 fallback is fitted)
+    # OLD: the PMIC LDO1 note sat on this line (merge artefact); it belongs to COMP_1V8_AON above
+    "LR_VTCXO":     3.0,
     "COMP_1V35":    1.35,   # (2026-11-22) DDR3L VDD/VDDQ (was COMP_1V2 DDR4 + COMP_VPP 2.5 V)
     "COMP_0V9":     0.9,
-    "COMP_0V82":    0.82,   # MP25 VDDCORE domain (PMIC BUCK5; DS ROC 0.79–0.842 V)
-    "3V3_AON":      3.3,    # nanopower standby domain (TPS7A02 off BAT_RAW; WBA+H3LIS+ST25DV+TLV3691)
+    # COMP_0V82: MP25 VDDCORE domain (PMIC BUCK2, rank 2; DS ROC 0.79–0.842 V)
+    # OLD: PMIC BUCK5
+    "COMP_0V82":    0.82,
+    # 3V3_AON: nanopower standby domain (S-1318D33 off BAT_RAW; WBA + MAX9064
+    # piezo comparator + DRV5032 Hall + pull-ups; H3LIS is on 3V3, no ST25DV)
+    # OLD: TPS7A02 off BAT_RAW; WBA+H3LIS+ST25DV+TLV3691
+    "3V3_AON":      3.3,
     "COMP_2V8":     2.8,
     "AWR_1V0":      1.0,    # AWR2944/2E44P core (legacy builders)
     "AWR_1V2":      1.2,    # AWR1843 core (VDDIN/VIN_SRAM/VNWA, SWRS236)
@@ -407,9 +416,10 @@ def build_companion_compute(d: Design) -> None:
     where it carries over. DDR4-specific A/C signals (ACT_n, BG0, muxed A14-16,
     PAR, ALERT_n) are DERIVED — cross-check vs the DDR4 reference."""
     # (2026-11-18) NO compute-rim IR copy: the VBPW34FAS courtyard (9.4 × 4.4 mm)
-    # finds no rim spot clear of the EE-placed MPU / DDR4 / NAND_A / NAND_B, so
+    # finds no rim spot clear of the EE-placed MPU / DDR3L (U_DDR) / NAND_A / NAND_B, so
     # the payload-less `core` config has no IR link yet (open item — smaller
     # photodiode, or the layout EE frees a rim arc). Magnetic + piezo still cover it.
+    # OLD: clear of the MPU / DDR4 / NAND_A / NAND_B
 
     BTAG = "companion_compute"
 
@@ -541,10 +551,13 @@ def build_companion_compute(d: Design) -> None:
     # boot ROM samples OSC_OUT at NRST rising to pick the HSE mode — tied to
     # GND (≤ 1 kΩ) = digital bypass (AN5489 Rev 7 §4.1.1); floating = crystal.
     # feature="clock": rides the bottom face beneath the MP25's OSC balls
-    # (the top face is full with the BGA + DDR4 + NAND).
+    # (the top face is full with the BGA + DDR3L + NAND).
+    # OLD: BGA + DDR4 + NAND
     # OSC_IN is in the VDDA18AON domain (DS14285 Table 38: VHSEH ≤ VDDA18AON),
-    # so the oscillator is the 1.8 V code, powered from that same rail
-    # (COMP_1V8): it never drives OSC_IN while VDDA18AON is off.
+    # so the oscillator is the 1.8 V code, powered from COMP_1V8 (PMIC BUCK5,
+    # rank 3), which comes up after VDDA18AON (COMP_1V8_AON, LDO1, rank 1):
+    # it never drives OSC_IN while VDDA18AON is off.
+    # OLD: "powered from that same rail (COMP_1V8)" — i.e. from VDDA18AON itself
     hse_osc = add_sit1602bi_12_xxe_40(d, ref="Y_MPU_HSE", board_tag=BTAG, vdd="18",
                                       feature="clock")
     _net(d, "COMP_1V8")   .connect(hse_osc.pin("1"))  # STANDBY# tied high
@@ -692,19 +705,25 @@ def build_companion_compute(d: Design) -> None:
 
     # Aim-point steering (QPD TIAs) for the sensor drop, plus the drop-shock
     # piezo and the parachute cutters.
-    # PARACHUTE_CUTTER_SET arms the high side; ACTIVATE_CONFIRM reads the 33 V rail.
+    # PARACHUTE_CUTTER_SET arms the high side; ACTIVATE_CONFIRM reads the 7.9–15.9 V
+    # cutter rail (100k/11k: 0.78–1.58 V at the ADC).
+    # OLD: ACTIVATE_CONFIRM reads the 33 V rail.
     _net(d, "QPD_TIA_A").connect(mpu.pin("ANA0"))  # ADC1/2/3_INP0
     _net(d, "QPD_TIA_B").connect(mpu.pin("ANA1"))  # ADC1/2/3_INP1
     _net(d, "QPD_TIA_C").connect(mpu.pin("PF0"))   # ADC1/2/3_INP11
     _net(d, "QPD_TIA_D").connect(mpu.pin("PG2"))   # ADC1/2_INP2 (PG3 = boot-ROM UART8_TX)
     # piezo comparator → MP25 EXTI11 through 47 k: the MAX9064 runs on 3V3_AON
     # and can fire while COMP_3V3 is off — the series R keeps the back-feed
-    # through PE11's clamp to tens of µA. (The WBA gets COMP_OUT direct: wake.)
+    # through PE11's clamp to tens of µA. COMP_OUT also drives the Q_SHOCK_WAKE
+    # gate (activation_interface) directly.
+    # OLD: The WBA gets COMP_OUT direct: wake.
     res_between(d, "COMP_OUT", "COMP_OUT_MPU", "47k", ref="R_COMP_OUT_MPU", board_tag=BTAG)
     _net(d, "COMP_OUT_MPU").connect(mpu.pin("PE11"))
     _net(d, "PARACHUTE_CUTTER_SET").connect(mpu.pin("PE0"))
     _net(d, "ACTIVATE_CONFIRM").connect(mpu.pin("PD9"))
-    _net(d, "ACTIVATE_BOOST_EN").connect(mpu.pin("PG10"))   # 33 V boost enable (power_board)
+    # cutter boost (TPS61175, 7.9–15.9 V) enable (power_board)
+    # OLD: 33 V boost enable
+    _net(d, "ACTIVATE_BOOST_EN").connect(mpu.pin("PG10"))
 
     # WBA55 wake/BLE radio: HCI (SPI3 host) + LPUART (firmware/console) + boot
     # straps. The M33 is the firmware root that flashes the WBA55.
@@ -740,14 +759,16 @@ def build_companion_compute(d: Design) -> None:
     # Power supervision — orphans now reach the M33 (battery/eFuse/thermal);
     # the STPMIC25 is the MP25's own PMIC (PMIC control wired in the power tree).
     # PE6 free: Q_ISO is enabled in hardware from REG_IN_MAIN (power_board).
-    # PG10 / PF15 freed: eFuse BAT_PGOOD / BAT_IMON removed with the eFuse
+    # PG10 = ACTIVATE_BOOST_EN (above); PF15 is spare (no pack eFuse).
+    # OLD: PG10 / PF15 freed: eFuse BAT_PGOOD / BAT_IMON removed with the eFuse
     # MCP9808 temperature: polled over I2C2 (no ALERT line; PB12 spare)
     _net(d, "PMIC_PWR_OK").connect(mpu.pin("PI4"))
 
     # ── EXT_CAN client-extension gateway — FDCAN1 controller side ──────────
-    # The MP25 FDCAN1 drives EXT_CAN_TX/RX; the TCAN1042 transceiver itself
-    # now lives on flight_board (moved off companion_compute to free top-face
-    # room for the un-rotated DDR4 + SPI-NAND). EXT_CAN_TX/RX cross to the
+    # The MP25 FDCAN1 drives EXT_CAN_TX/RX; the TJA1462 transceiver (U_CAN_GW)
+    # lives on power_board (off companion_compute, which keeps its top face for
+    # the DDR3L + SPI-NAND). EXT_CAN_TX/RX cross to the
+    # OLD: the TCAN1042 lives on flight_board, room for the un-rotated DDR4
     # transceiver over the flight↔companion LGA backbone. A standard CAN bus
     # is exposed at the activation + nose connectors so third-party CAN
     # payloads can join; the M33 bridges EXT_CAN ↔ SYS_SPI/I2C.
@@ -760,10 +781,12 @@ def build_companion_compute(d: Design) -> None:
     # diagnostics, and USB-DFU for signed firmware pushes. FULL-SPEED on purpose
     # — HS (480 Mbps) can't survive the ~4 LGA joints from companion to nose;
     # FS (12 Mbps) is robust over that and ample for SSH + a depot rootfs push.
-    # Depot power DOES come in over USB VBUS (USB_VBUS → Q_USB_OR ideal diode on the
-    # USB nose since 2026-11-20 + Q_EXT_WAKE/Q_USB_WAKE2 wake; Q_ISO's reverse-block keeps the
-    # cells at zero load during the session) — the old "power on the nose BAT_PROT
-    # pad" note predated the USB-C wake work.
+    # External power does NOT come over USB VBUS: build_usb_nose is not built
+    # (no USB_VBUS net). It enters at the aft EXT_VIN contact → D_EXT_IN →
+    # U_EXT_EFUSE (TPS25940) → BAT_PROT, with Q_EXT_WAKE / Q_USB_WAKE2 for wake;
+    # Q_ISO's reverse-block keeps the cells at zero load during the session.
+    # OLD: depot power over USB VBUS (USB_VBUS → Q_USB_OR ideal diode on the
+    # USB nose + Q_EXT_WAKE/Q_USB_WAKE2 wake)
     _net(d, "USB_D_P").connect(mpu.pin("USB3DR_DP"))
     _net(d, "USB_D_N").connect(mpu.pin("USB3DR_DM"))
     _net(d, "USB_VBUS_DET").connect(mpu.pin("PC10"))   # USB3DR_VBUSEN (host-attached sense)
@@ -800,15 +823,19 @@ def build_companion_compute(d: Design) -> None:
     _net(d, "MP25_CONSOLE_TX").connect(mpu.pin("PF5"))  # USART6_TX → aft TP_CONS_TX
     _net(d, "MP25_CONSOLE_RX").connect(mpu.pin("PF4"))  # USART6_RX ← aft TP_CONS_RX
     # BOOT[3:0] = 0101 → Serial NAND, Cortex-A35 master, default OTP
-    # (DS14285 Table 5). BOOT0 and BOOT2 share the BOOT0 net (10 k up); the
+    # (DS14285 Table 5). BOOT0 and BOOT2 share the BOOT0 net (3.3 k up, R_MPU_BOOT0); the
     # fixture pulls it low → 0000 = UART/USB serial boot (not OTP-overridable).
+    # OLD: BOOT0 net 10 k up
     _net(d, "GND").connect(mpu.pin("BOOT1"))
     _net(d, "BOOT0").connect(mpu.pin("BOOT2"))
     _net(d, "GND").connect(mpu.pin("BOOT3"))
     # NRST is shared with the PMIC's RSTn (power_board): one pull-up,
     # R_PMIC_NRST to COMP_3V3 (the PMIC holds RSTn low until the rails are up).
     cap_to_gnd(d, "NRST", "100nF", ref="C_MPU_NRST", board_tag=BTAG, pin=mpu.pin("NRST"))
-    res_between(d, "COMP_3V3", "BOOT0", "4.7k", ref="R_MPU_BOOT0", board_tag=BTAG)   # default = NAND boot; vs 2 × 30-50 k BOOT pull-downs ≥ 2.43 V > VIH 2.31 V
+    # default = NAND boot. 3.3 k + the 1 k series R_ESD_MPU_BOOT0 into the BOOT
+    # pull-downs (two pins, ≥ 15 k worst): ≥ 2.49 V > VIH 2.31 V; the fixture's
+    # pull-low still brings the pin to ≤ 0.69 V < VIL 0.99 V.
+    res_between(d, "COMP_3V3", "BOOT0", "3.3k", ref="R_MPU_BOOT0", board_tag=BTAG)
 
     # Bulk decoupling on supply rails
     cap_to_gnd(d, "COMP_5V",  "22uF/HV",  ref="C_MPU_5V",   board_tag=BTAG)
@@ -1288,9 +1315,10 @@ def build_radar_module_awr1843aop(d: Design) -> None:
                embedded_cap_absorbs=True, board_tag=BTAG, pin=(buck12.ref, None))
 
     # ── 1.3 V (TPS62088, 3 A) — VIN_13RF RF supply (up to 2.0 A) ────────────
-    # 118k/100k → 0.6 × 2.18 = 1.308 V. 0.24 µH (DS app) → TMS 0805 R24, Isat
+    # 121k/100k → 1.326 V (R_AWR13_FB1, below). 0.24 µH (DS app) → TMS 0805 R24, Isat
     # 4.6 A (switch limit 3.6 min / 5.0 max — the max sits above Isat, check
     # at layout / swap to a 5 A part if the bench shows saturation).
+    # OLD: 118k/100k → 0.6 × 2.18 = 1.308 V
     buck13 = add_tps62088yfpr(d, ref="U_AWR_BUCK13", feature="bottom", board_tag=BTAG)
     _net(d, "BAT_PROT")  .connect(buck13.pin("VIN"))
     _net(d, "GND")       .connect(buck13.pin("GND"))
@@ -1353,9 +1381,10 @@ def build_radar_module_awr1843aop(d: Design) -> None:
     # ── AWR1843AOP ──────────────────────────────────────────────────────────
     # feature="rf": the AoP is the radiator → stays on the nose-facing TOP
     # face. Only small/legged support opts to the bottom (the clock via
-    # feature="clock", the SOT-23 bucks + boot flash via feature="bottom"); the
-    # LDO + bulk caps stay on top, under the cup's radome pocket. (Bulk caps
-    # kept top: too tall/heavy for the bottom envelope.)
+    # feature="clock"; the three bucks, their inductors, bulk + post-filter
+    # caps and the boot flash ride the bottom via feature="bottom").
+    # OLD: the LDO + bulk caps stay on top, under the cup's radome pocket (bulk
+    # caps too tall/heavy for the bottom envelope)
     awr = add_awr1843aop(d, ref="U_AWR", secure=_RADAR_SECURE, board_tag=BTAG)
 
     def _tie(net, *bases):
@@ -1500,20 +1529,18 @@ def build_radar_module_awr1843aop(d: Design) -> None:
         part.dnp = True
     # MEMS build: fit those five, remove Y_AWR_XTAL (C_AWR_XTAL_P/M may stay).
 
-    # ── SPI boot flash (SST26WF080B, 8 Mbit/1 MB, SINGLE-bit SPI) ────────────
-    # The AWR1843AOP boots its application from this NOR during GROUND staging
-    # (depot-BIST sessions re-boot from it; since the Chambered→Ready merge the
-    # radar is DARK in Ready and cold-boots on rapid deceleration) —
-    # historically NOT after launch, which was a resume from RAM (power_states.md). So boot
-    # latency is ground-side and a plain 4-wire single-SPI bus (CLK/CS/SI/SO) is
-    # plenty — no need for the SST26's x2/x4 modes or a 6-wire quad bus. 1 MB >
+    # ── QSPI boot flash (MX25V8035F, 8 Mbit/1 MB, QUAD: IO2/IO3 wired below) ──
+    # The AWR1843AOP boots its application from this NOR; the radar boots at
+    # the wake and idles through Ready (smash.sim.battery). 1 MB >
     # the ~832 KB program-RAM ceiling, so it holds a full image. The image is
     # ENCRYPTED + signed, decrypted in-chip by the AoP HSM (secure boot on the
     # production AWR1843ARBSALPQ1); the MP25 owns/provisions the blob.
-    # SST26VF080A (2.7-3.6 V) — the 3.3 V sibling of the original 1.8 V
-    # SST26WF080B, swapped when VIOIN moved to 3.3 V: the AWR QSPI bus is
-    # VIOIN-domain, so the flash levels must follow. Pin map is 1:1 (pin 7
-    # gains a RESET# alternate; tied high = inactive either way).
+    # MX25V8035F (2.3-3.6 V) on COMP_3V3 = VIOIN domain; same land / pin map as
+    # the SST26VF080A it replaced.
+    # OLD: SST26WF080B single-bit SPI (4-wire CLK/CS/SI/SO, no x2/x4 modes);
+    # radar DARK in Ready, cold-boots on rapid deceleration; boot latency
+    # ground-side. SST26VF080A (2.7-3.6 V), the 3.3 V sibling of the 1.8 V
+    # SST26WF080B, swapped when VIOIN moved to 3.3 V; pin map 1:1.
     # feature="bottom": the saturated top face left no slot for the 6×5 WDFN
     # (packer parked it off-board = the radar overflow). A leadless, low-mass
     # package with its EP soldered down rides the internal bottom face fine,
@@ -1570,10 +1597,12 @@ def build_radar_module_awr1843aop(d: Design) -> None:
     # the radar emits detections over SPIA above.
 
 
-# Fin-stepper driver count on the fins_module. Each fin gets one DRV8428E
-# (HTSSOP-16, integrated FETs), so the four drivers + the G0B1 node MCU +
-# the small 5 V boost fit on one Ø34 tile — the retired DRV8711 pre-driver
-# (HTSSOP-38 + 8 external FETs each) plus a CAN node once forced a second.
+# Fin-stepper driver count on the fins_module. Each fin gets one TC78H653FTG
+# dual H-bridge (VM from COMP_5V_RAW, the LTC3124 boost on power_board), with
+# the STM32U545 node MCU on activation_interface.
+# OLD: one DRV8428E (HTSSOP-16) per fin; four drivers + the G0B1 node MCU + the
+# small 5 V boost on one Ø34 tile (the retired DRV8711 pre-driver, HTSSOP-38 +
+# 8 external FETs each, plus a CAN node once forced a second)
 _N_FIN_DRIVERS = 4
 
 
@@ -1822,9 +1851,11 @@ def _build_lr_radio(d: Design, BTAG: str, *, face: str = "bottom") -> None:
     _net(d, "LR_HF_TRX").connect(swhf.pin("RFIN"))
     # Switch common → DC block → TUNABLE π (LR branch only, 2026-11-17):
     # shunt DTC U_LR_DTC1 – series 3.9 nH – shunt DTC U_LR_DTC2 → antenna
-    # owner switch. pSemi PE64906B-Z (0.9-4.6 pF, 32 states, Q 40→13 at
-    # 2 GHz), fitted to the openEMS S1 impedances; states set per unit at end
+    # owner switch. pSemi PE64904D-Z (≈1.1-5.1 pF, 32 states); the π values
+    # were fitted to the PE64906B range against the openEMS S1 impedances —
+    # RECHECK the S1 tuner match for the PE64904D. States set per unit at end
     # of line (open loop, WBA flash) and optionally per hop (≤ 12 µs).
+    # OLD: PE64906B-Z (0.9-4.6 pF, 32 states, Q 40→13 at 2 GHz), π fitted to it
     # Control from the WBA: shared SCL/SDA, one SEN per DTC (DS Fig 10).
     # ── IF tap for the S4 transverter (2026-11-18) ─────────────────────
     # U_LR_IFSW (BGS12P2L6, CTRL 0 → RF1 = S1 path, 1 → RF2 = transverter
@@ -2088,8 +2119,10 @@ def _build_transverter(d: Design, BTAG: str, *, face: str = "rf") -> None:
     # XV_PA_EN (WBA) → N-FET pulls the P-FET gate low through 22 k → XV_5V =
     # COMP_5V. Off by default (gate pulled to source, N-FET gate pulled down).
     # Soft start: 10 nF GATE-DRAIN (Miller) with the 22 k ramps XV_5V at
-    # ≈ 16 V/ms → ≈ 90 mA into the PA bulk, so COMP_5V (PMIC, CAN VCC) does not
-    # dip when the PA is enabled. V_GS on = −5 × 100/122 ≈ −4.1 V.
+    # ≈ 16 V/ms → ≈ 0.18 A into the PA bulk (C_XV_PA_BULK1 22uF/HV ≈ 10-12 µF
+    # at 5 V), so COMP_5V (PMIC, CAN VCC) dips as little as possible when the
+    # PA is enabled — check COMP_5V headroom. V_GS on = −5 × 100/122 ≈ −4.1 V.
+    # OLD: ≈ 90 mA into the PA bulk (≈ 6 µF), COMP_5V does not dip
     _XVB = "bottom"
     q_hs = add_ssm3j372r_lf(d, ref="Q_XV_PA_SW", board_tag=BTAG, feature=_XVB)
     _net(d, "COMP_5V").connect(q_hs.pin("S"))
@@ -2221,10 +2254,11 @@ def build_fins_module(d: Design) -> None:
     # WBA55 host (build_wakeup_board → _build_lr_radio).
 
     # ── Fin VM rail: merged onto COMP_5V ──────────────────────────────
-    # The standalone U_FINBOOST (BAT_PROT->5V) is GONE — the DRV8428E VM now
-    # taps COMP_5V_RAW (the shared 5V boost on power_board, 1 gap away). The
-    # drivers are gated by FIN_NSLEEP, so the always-on VM is fine. (VMOT_EN /
-    # node-MCU PB14 freed.)
+    # The standalone U_FINBOOST (BAT_PROT->5V) is GONE — the TC78H653 VM taps
+    # COMP_5V_RAW (the LTC3124 5 V boost, U_COMP_BOOST on power_board). The
+    # drivers are gated by FIN_NSLEEP (STBY), so the always-on VM is fine.
+    # (VMOT_EN / node-MCU PB14 freed.)
+    # OLD: the DRV8428E VM taps COMP_5V_RAW (the shared 5V boost, 1 gap away)
 
 
 def build_aft_end_board(d: Design) -> None:
@@ -2311,16 +2345,18 @@ def build_activation_interface(d: Design) -> None:
     # pair set (A1/A2 + B1/B2), so a stepper can actually be driven from this
     # face rather than only probed.
     POGOS = {
-        # ── SPI ── SYS_SPI ISP root (MP25 SPI2 -> G0B1 SPI3 slaves)
+        # ── SPI ── SYS_SPI ISP root (MP25 SPI2 -> U545 SPI1 slave, U_FIN_MCU)
+        # (OLD: -> G0B1 SPI3 slaves)
         "TP_SPI_MOSI":    "SYS_SPI_MOSI",
         "TP_SPI_CS_FIN":  "SYS_SPI_CS_FIN",
         "TP_SPI_MISO":    "SYS_SPI_MISO",
         "TP_SPI_SCLK":    "SYS_SPI_SCLK",
         # ── FIN 1..4 ── full bipolar coil pairs, one row per fin pair.
         # Each coil's two lands are ADJACENT so the go/return currents
-        # cancel: these are PWM-switched phases crossing 22 LGA lands to
-        # reach the drivers on fin_ble_board, and pair adjacency is what
-        # keeps the loop area (and the stack-length radiator) small.
+        # cancel: these are PWM-switched phases crossing to the drivers on
+        # activation_interface, and pair adjacency is what keeps the loop
+        # area (and the stack-length radiator) small.
+        # OLD: crossing 22 LGA lands to reach the drivers on fin_ble_board
         "TP_FIN1_A1":     "FIN1_AOUT1",
         "TP_FIN1_A2":     "FIN1_AOUT2",
         "TP_FIN1_B1":     "FIN1_BOUT1",
@@ -2337,21 +2373,27 @@ def build_activation_interface(d: Design) -> None:
         "TP_FIN4_A2":     "FIN4_AOUT2",
         "TP_FIN4_B1":     "FIN4_BOUT1",
         "TP_FIN4_B2":     "FIN4_BOUT2",
-        # NOTE: no TP_FIN_VREF. The shared DRV8428E current-set reference is
-        # NOT surfaced on this face (omitted from the final pad map) — there
-        # is no bench access to the fin current setpoint. FIN_VREF still
-        # crosses the joints; only the aft pad is gone.
-        # ── CAN ── client-extension gateway (MP25 FDCAN1 -> TCAN1042)
+        # NOTE: no TP_FIN_VREF and no FIN_VREF net: the TC78H653 has no
+        # current-set reference (coil current = VM / R_winding, firmware PWMs ENB).
+        # OLD: the shared DRV8428E current-set reference FIN_VREF crossed the
+        # joints, only its aft pad was omitted
+        # ── CAN ── client-extension gateway (MP25 FDCAN1 -> TJA1462, U_CAN_GW)
+        # (OLD: -> TCAN1042)
         "TP_CAN_N":       "EXT_CAN_N",
         "TP_CAN_P":       "EXT_CAN_P",
         # ── EXT POWER ── (2026-11-23, user) external / depot supply in at the
-        # aft end (≈ 5.6 V from the programmer) → D_EXT_IN (aft_end) into BAT_PROT + wake;
-        # two contacts to share the current
+        # aft end (≈ 5.6 V from the programmer) → D_EXT_IN + U_EXT_EFUSE (power_board)
+        # into BAT_PROT + wake; two contacts to share the current
+        # OLD: → D_EXT_IN (aft_end)
         "TP_EXT_VIN1":    "EXT_VIN",
         "TP_EXT_VIN2":    "EXT_VIN",
         # ── parachute cutter ── PARACHUTE_CUTTER_SET arms the high side;
-        # ACTIVATE_CONFIRM is the 33 V rail monitor. Driving the set pad
-        # on the bench connects ACTIVATE_HV to the restraint wires.
+        # ACTIVATE_CONFIRM monitors the 7.9–15.9 V cutter rail (≈ 4.7 V idle).
+        # Driving the set pad on the bench only feeds ACTIVATE_HV to the
+        # PARACHUTE_CUTTER_ACTIVATE common: a row P-FET and a column N-FET
+        # (fin MCU) must also be on before a restraint wire carries current.
+        # OLD: ACTIVATE_CONFIRM is the 33 V rail monitor; driving the set pad
+        # connects ACTIVATE_HV to the restraint wires
         "TP_ACT_CONFIRM": "ACTIVATE_CONFIRM_PAD",         # 1 k to ACTIVATE_CONFIRM
         "TP_PARACHUTE_CUTTER_SET":     "PARACHUTE_CUTTER_SET_PAD",   # 1 k to PARACHUTE_CUTTER_SET
         # ── GROUND ── the single bench ground
@@ -2367,10 +2409,14 @@ def build_activation_interface(d: Design) -> None:
         "TP_I2C_SCL":     "SYS_I2C_SCL",
         # ── PROGRAM_MP25 ── Tag-Connect TC2030-CTX signal ORDER so a stock
         # 6-pad Cortex fixture maps straight onto it, then the straps.
-        # BOOT0 sits LAST and adjacent to GND, never next to VDD: it has a
-        # 10 k pull-down, so a bridge to ground is a no-op while a bridge to
-        # the rail would silently drop the MP25 into the ROM bootloader.
-        "TP_VDD":         "VDD_SENSE",          # 3V3_AON through 1 k (R_VDD_SENSE)
+        # On the crown (AFT_CAP_GROUPS) the run is MIRRORED: BOOT0 has a
+        # 3.3 k PULL-UP (R_MPU_BOOT0, default = NAND boot), so it sits next
+        # to VDD (a bridge there is a no-op) and away from every ground pad
+        # (a bridge to ground would change the boot mode).
+        # OLD: BOOT0 last and adjacent to GND, never next to VDD: 10 k
+        # pull-down, so a bridge to ground was the no-op.
+        # TP_VDD: 3V3_AON through BAS40 D_VDD_SENSE + 10 k (R_VDD_SENSE)  (OLD: through 1 k)
+        "TP_VDD":         "VDD_SENSE",
         "TP_SWDIO":       "COMP_SWDIO",
         "TP_NRST":        "NRST",
         "TP_SWCLK":       "COMP_SWDCLK",
@@ -2409,7 +2455,7 @@ def build_activation_interface(d: Design) -> None:
         "TP_FIN_HALL",                                     # HALL
         "TP_I2C_SDA",                                      # I2C
         "TP_JUMP_WAKE",                                    # JUMPSTART
-        "TP_VDD",                                          # PROGRAM_MP25
+        "TP_MP25_GND2",                                    # PROGRAM_MP25
         "TP_GPIO_0",                                       # GPIO
         "TP_CONS_TX", "TP_WBA_SWDIO", "TP_FIN_SWDIO",     # (2026-11-21) dev board
     }
@@ -2441,12 +2487,11 @@ def build_activation_interface(d: Design) -> None:
     res_between(d, "ACTIVATE_CONFIRM_PAD", "ACTIVATE_CONFIRM", "1k",
                 ref="R_ACT_CONFIRM_PAD", board_tag="aft_end_board")
 
-    # ── piezo launch/impact sensor — fin_ble top, compression-loaded ──
+    # ── piezo launch/impact sensor — aft_end top (holder-floor pocket), compression-loaded ──
     # PI Ceramic PIC181 bare PZT disc (Ø10 × 0.5 mm, Navy I hard PZT,
-    # wrap-around contact) reflowed flat onto fin_ble_board's TOP face on
-    # the spin axis (2026-07-31 stack reorder, user call: the disc + column
-    # swapped off the saturated aft_end top; fin_ble — now the battery
-    # compartment ceiling — has the room). The TOP (nose-facing) face is
+    # wrap-around contact) reflowed flat onto aft_end_board's TOP face, in
+    # the battery-holder floor's piezo pocket (_PIEZO_POCKET_REFS), with its
+    # comparator column. The TOP (nose-facing) face is
     # the hard rule (user-confirmed over the compartment-side bottom):
     #   • MECHANICAL — rapid deceleration throws every part AFT, so a nose-facing
     #     (top) face loads the disc in COMPRESSION against rigid FR4
@@ -2459,9 +2504,10 @@ def build_activation_interface(d: Design) -> None:
     #     risers) cracks. Never mount the ceramic on an aft-facing face.
     #   • THERMAL — PZT depoles above ~Curie/2 ≈ 160 °C, so the disc can
     #     only be attached in the final In52/Sn48 118 °C step. ⚠ OPEN
-    #     ASSEMBLY ITEM: the disc's face now sits in the fin_ble↔wakeup
-    #     gap, so the fold/pot sequence must keep that gap open (attach the
-    #     disc, close the fold, pot) — verify against the assembly order.
+    #     ASSEMBLY ITEM: the disc's face sits in the aft_end↔activation gap
+    #     (the battery compartment, under the holder floor), so the fold/pot
+    #     sequence must keep that gap open (attach the disc, close the fold,
+    #     pot) — verify against the assembly order.
     # It replaced the CEB-21018-L100 brass diaphragm (−20…+60 °C — the
     # narrowest-rated part in the round; PIC181's 330 °C Curie clears the
     # full envelope) and with it the milled pocket: a rigid bonded disc
@@ -2470,20 +2516,23 @@ def build_activation_interface(d: Design) -> None:
     # threshold under rapid deceleration. Two pads: MAIN electrode → sense node, WRAP (top electrode
     # brought around) → GND.
     #
-    # A LOCAL TLV3691 thresholds PIEZO_P → COMP_OUT (= piezo_over_threshold),
-    # which crosses to the M33 PD5 EXTI as the drop-shock witness for the
-    # sensor deployment, before PARACHUTE_CUTTER_SET is allowed to cut.
-    # The comparator + its resistors ride the SAME top face right beside the
-    # disc (the EE's hand-placed x≈8.5 column) so the high-impedance PIEZO_P
-    # charge node stays microscopically short — only the digital edge
-    # crosses off-tile (and the hub is now 2 gaps away, not 5). The packer
-    # fits the fins cluster (G0B1 + 4× DRV8428E) around these locks.
+    # A LOCAL MAX9064 (U_COMP_PZ) thresholds PIEZO_P → COMP_OUT
+    # (= piezo_over_threshold), which drives the Q_SHOCK_WAKE gate (activation_interface)
+    # and the MP25 PE11 EXTI through 47 k (R_COMP_OUT_MPU) as the drop-shock
+    # witness for the sensor deployment, before PARACHUTE_CUTTER_SET is allowed
+    # to cut. The comparator + its resistors ride the SAME pocket right beside
+    # the disc so the high-impedance PIEZO_P charge node stays microscopically
+    # short — only the digital edge crosses off-tile.
     # PARACHUTE_CUTTER_SET / ACTIVATE_CONFIRM are firmware GPIOs now — the old hardware
-    # confirm AND-gate is gone. The comparator runs off the always-on bootstrap
-    # 3V3 (exposed on the aft_end TP_VDD pogo) so the detector is alive while
-    # the unit waits for launch. Complements the H3LIS331 high-G accel (on
-    # fin_ble_board's top since 2026-11-17): the H3LIS gives the quantitative ±400 g over
-    # I²C, the piezo the fast edge.
+    # confirm AND-gate is gone. The comparator runs off 3V3_AON so the detector
+    # is alive from Standby while the unit waits for launch. Complements the
+    # H3LIS331 high-G accel (U_HACC on activation_interface, main 3V3): the
+    # H3LIS gives the quantitative ±400 g over I²C, the piezo the fast edge.
+    # OLD: fin_ble_board top (disc + column swapped off the saturated aft_end
+    # top, 2026-07-31); a TLV3691 → M33 PD5 EXTI; the packer fit the fins
+    # cluster (G0B1 + 4× DRV8428E) around these locks; comparator on the
+    # always-on bootstrap 3V3 (TP_VDD pogo); H3LIS on fin_ble_board's top;
+    # the disc face in the fin_ble↔wakeup gap
     piezo = add_piezo_disc_pic181_d10t05(d, ref="P_PIEZO", board_tag="aft_end_board")
     _net(d, "PIEZO_P").connect(piezo.pin("1"))   # MAIN (bottom electrode)
     _net(d, "GND")    .connect(piezo.pin("2"))   # WRAP (top electrode, wrapped)
@@ -2502,6 +2551,8 @@ def build_activation_interface(d: Design) -> None:
     # load. Push-pull output → NO pull-up (the LMV331's R_COMP_PU is gone, which
     # would otherwise sink ~33 µA whenever COMP_OUT is low ≈ always). V+ is pin 6
     # (pin 5 is NC). COMP_OUT drives the M33 PD5 EXTI directly.
+    # (OLD paragraph: the TLV3691 era. Now MAX9064 on 3V3_AON, COMP_OUT →
+    # Q_SHOCK_WAKE gate + MP25 PE11 via 47 k — see below.)
     # (2026-11-22) TLV3691 lots are China. The MCP6541 (SOT-23-5, 1.45 mm) does
     # NOT fit: this column sits in the battery-holder floor's 0.6 mm piezo
     # pocket, the floor is 1.2 mm and the slot lies under a cell (no
@@ -2537,7 +2588,10 @@ def build_activation_interface(d: Design) -> None:
                board_tag="aft_end_board")
     # MAGNETIC: an 8-turn rim spiral embedded in aft_end_board (In2.Cu,
     # r 13–15.5 mm, 0.2 mm trace (2026-11-21), In3.Cu return — away from the antennas), pulsed at
-    # 3–30 Hz from BAT_PROT through a 4 × 47 Ω bank (≤ 0.19 A ≈ 1.5 A·turns; ~0.13 A with the FET R_DS(on) at a 3.3 V gate)
+    # 3–30 Hz from BAT_PROT through a 4 × 47 Ω bank (≈ 15.5 Ω loop with the
+    # ≈ 3.5 Ω coil + FET: ≈ 0.19–0.26 A at the 3.0–4.07 V pack, ≈ 0.32 A at a
+    # ≈ 4.9 V fixture BAT_PROT; the sim's HEALTH_COIL load is still 0.19 A)
+    # (OLD: ≤ 0.19 A ≈ 1.5 A·turns; ~0.13 A with the FET R_DS(on) at a 3.3 V gate)
     # by a low-side SSM3K35CTC (top face — the battery ceiling's bottom stays empty,
     # 2026-11-20) + passives on activation_interface
     # (aft_end's top is the battery-holder seat). smash.sim.inductive: ≥ ~45 dB at a ring
@@ -2547,9 +2601,10 @@ def build_activation_interface(d: Design) -> None:
     # Ø31 obstacle; its two nets are wired there.
     for k in range(1, 5):
         res_between(d, "HEALTH_COIL_RET", "HEALTH_COIL_D", "47", ref=f"R_COIL_{k}",
-                    board_tag="activation_interface", size="0603")   # ~0.17-0.19 W per pulse
+                    board_tag="activation_interface", size="0603")   # ≈ 0.1–0.2 W each per pulse on the pack, ≈ 0.29 W at a 4.9 V fixture (OLD: ~0.17-0.19 W)
     # SSM3K35CTC: 1.6 Ω max at V_GS 2.5 V, 600 mA pulsed — guaranteed at the
-    # 3.3 V gate (BAT_PROT ≤ 5.6 V, so its 20 V V_DS is enough with the clamp).
+    # 3.3 V gate (BAT_PROT < 6 V behind the 6.32 V EXT_VIN OVP, so its 20 V V_DS
+    # is enough with the clamp). (OLD: BAT_PROT ≤ 5.6 V)
     q_coil = add_ssm3k35ctc_l3f(d, ref="Q_HEALTH_COIL", board_tag="activation_interface")
     # turn-off clamp: the coil's stored energy returns to BAT_PROT instead of
     # ringing the drain to tens of volts (L/R ≈ 0.25 µs — beacon timing unchanged).
@@ -2628,9 +2683,10 @@ def _build_activation_array(d: Design) -> None:
     # The bench pogos + wire pads + common ride aft_end's BOTTOM (aft
     # service) face.
     BT = "aft_end_board"
-    # ── activate-rail boost: COMP_5V → ACTIVATE_HV 7.9–15.9 V (TPS61175) ───────
-    # Fed from COMP_5V (not BAT_PROT): 5→33 V is 85 % duty vs 88 % from a
-    # depleted cell — comfortable headroom under the TPS61175 ~89 % DMAX.
+    # ── activate-rail boost: COMP_5V_RAW → ACTIVATE_HV 7.9–15.9 V (TPS61175) ───────
+    # Fed from COMP_5V_RAW (the LTC3124 5.02 V, not BAT_PROT): D ≈ 0.37–0.69
+    # over 7.9–15.9 V — well under the TPS61175 ~89 % DMAX.
+    # OLD: fed from COMP_5V, 5→33 V is 85 % duty vs 88 % from a depleted cell
     # The boost POWER STAGE lives one tile up on ACTIVATION_INTERFACE
     # (top face): its 2.8 mm WE-PD inductor would force the thin
     # aft_end↔activation spacer to grow by ~1 mm, and in single-cell mode
@@ -2661,8 +2717,10 @@ def _build_activation_array(d: Design) -> None:
         _net(d, "GND")    .connect(boost.pin(p))
     # EN = ACTIVATE_BOOST_EN (MP25 PG10, 100k pull-down): ACTIVATE_HV is up
     # only around a cut (firmware enables it ≥ 5 ms before PARACHUTE_CUTTER_SET;
-    # 47 nF soft-start ≈ 4 ms) — no 33 V during handling, no ~50 mWh/h of
-    # boost IQ + bleed through Ready.
+    # 47 nF soft-start ≈ 4 ms) — the rail sits at the ≈ 4.7 V passthrough
+    # during handling and Ready (7.9–15.9 V only while EN is high), with no
+    # boost IQ through Ready.
+    # OLD: no 33 V during handling, no ~50 mWh/h of boost IQ + bleed through Ready
     _net(d, "ACTIVATE_BOOST_EN").connect(boost.pin("EN"))      # 4
     res_between(d, "ACTIVATE_BOOST_EN", "GND", "100k", ref="R_ACTIVATE_EN_PD", board_tag=BT_BOOST)
     _net(d, "ACTIVATE_COMP")  .connect(boost.pin("COMP"))    # 8
@@ -2672,17 +2730,17 @@ def _build_activation_array(d: Design) -> None:
     cap_to_gnd(d, "ACTIVATE_SS", "47nF", ref="C_ACTIVATE_SS", board_tag=BT_BOOST, pin=boost.pin("SS"))
     cap_to_gnd(d, "COMP_5V_RAW", "22uF/HV", ref="C_ACTIVATE_IN", board_tag=BT_BOOST, pin=boost.pin("VIN"))
     # L_ACTIVATE: Vishay IHLP-2020BZ-01 10 µH — Isat 4.0 A typ (20 % drop),
-    # heat rating 2.3 A (ΔT 40 K). In operation ≈ 0.94 A average / 1.29 A peak
-    # (one 4 W sector at 33 V from a 5 V input); only a max-limit TPS61175
-    # (3.0 / 3.8 / 5.0 A) in overload exceeds Isat, and the composite core
-    # soft-saturates. At D ≈ 0.85 the TPS61175's slope compensation wants L
-    # well above its 4.7 µH minimum (DS §7.3.1).
+    # heat rating 2.3 A (ΔT 40 K). In operation ≈ 0.9 A average / 1.2 A peak
+    # (3.8 W into 67 Ω at the 15.9 V maximum from the 5 V COMP_5V_RAW); only a
+    # max-limit TPS61175 (3.0 / 3.8 / 5.0 A) in overload exceeds Isat, and the
+    # composite core soft-saturates. At D ≤ 0.69 10 µH stays well above the
+    # TPS61175's 4.7 µH slope-compensation minimum (DS §7.3.1).
+    # OLD: ≈ 0.94 A average / 1.29 A peak (one 4 W sector at 33 V from 5 V), D ≈ 0.85
     l_activate = add_ihlp2020bzer100m01(d, ref="L_ACTIVATE", board_tag=BT_BOOST)
     _net(d, "ACTIVATE_SW") .connect(l_activate.pin("1"))   # marked start lead on SW (Coilcraft: lowest EMI)
     _net(d, "COMP_5V_RAW").connect(l_activate.pin("2"))
-    # (2026-11-20, user) flat 60 V / 1 A SOD-123Flat (1.1 mm) instead of the
-    # 2.56 mm MBRS540T3G SMC — out of the tall-part group, more V_RRM margin
-    d_activate = add_rb160vam_60(d, ref="D_ACTIVATE", board_tag=BT_BOOST)   # (2026-11-21) SOD323F 0.8 mm, same 60 V / 1 A
+    # 40 V / 1 A Schottky, TUMD2M 0.8 mm: 2.5× the 15.9 V cut rail, VF 0.49 V @ 0.7 A
+    d_activate = add_rb160vam_40(d, ref="D_ACTIVATE", board_tag=BT_BOOST)
     _net(d, "ACTIVATE_SW").connect(d_activate.pin("A"))
     _net(d, "ACTIVATE_HV").connect(d_activate.pin("K"))
     # FB — firmware-set cutter voltage: an MCP4725 I²C DAC (I2C2, 0x60)
@@ -2708,27 +2766,25 @@ def _build_activation_array(d: Design) -> None:
     # COMP RC — light load (the wire), loop non-critical; reuse known values.
     res_between(d, "ACTIVATE_COMP", "ACTIVATE_COMP_C", "1.6k", ref="R_ACTIVATE_COMP", board_tag=BT_BOOST)
     cap_to_gnd(d, "ACTIVATE_COMP_C", "220nF", ref="C_ACTIVATE_COMP", board_tag=BT_BOOST, pin=(boost.ref, None))
-    # Boost output ceramic — loop stability only (DS wants ≥4.7 µF out), NOT
-    # an activate reservoir. cap_to_gnd dispatches 4.7 µF → 50 V KEMET 0603.
-    # (2026-11-21, user) on the 33 V rail: 2 × 2.2 µF 0805 X7R 50 V (KEMET
-    # C0805C225K5RACTU) — no 0603 2.2 µF X7R is made above 10 V.
-    # 3 × 4.7 µF 100 V X7R 1206 (1.8 mm max, keeps the stack): ≈ 2–3 µF each
-    # left at 33 V, so the output meets the TPS61175's ≥ 4.7 µF minimum
-    # (2 × 2.2 µF 50 V 0805 kept ≈ 1.2 µF).
+    # Boost output ceramic — loop stability only (DS wants ≥ 4.7 µF out), NOT
+    # an activate reservoir: 3 × 4.7 µF 50 V X7R 0805 (1.25 mm), ≈ 2 µF each
+    # left at the 15.9 V maximum → ≈ 6 µF, above the TPS61175's ≥ 4.7 µF.
     for _k in (1, 2, 3):
-        from smash.parts.passives import add_capacitor_grm31cc72a475ke11l
-        _c = add_capacitor_grm31cc72a475ke11l(d, ref=f"C_ACTIVATE_OUT_{_k}", board_tag=BT_BOOST)
+        from smash.parts.passives import add_capacitor_tdk_c2012x7r1h475k125ac
+        _c = add_capacitor_tdk_c2012x7r1h475k125ac(d, ref=f"C_ACTIVATE_OUT_{_k}", board_tag=BT_BOOST)
         _net(d, "ACTIVATE_HV").connect(_c.pin("1")); _net(d, "GND").connect(_c.pin("2"))
 
     # ── bleed + HV monitor ─────────────────────────────────────────────
     res_between(d, "ACTIVATE_HV", "GND", "100k", ref="R_ACTIVATE_BLEED", board_tag=BT)
-    # HV monitor: 33 V × 11/(100+11) = 3.27 V into the MP25 ADC.
+    # HV monitor: ACTIVATE_HV × 11/111 → 0.78-1.58 V at the 7.9-15.9 V cut rail
+    # (≈ 0.47 V idle at ≈ 4.7 V) into the MP25 ADC.
     res_between(d, "ACTIVATE_HV", "ACTIVATE_CONFIRM", "100k",
                 ref="R_ACTIVATE_MON1", board_tag=BT)
     res_between(d, "ACTIVATE_CONFIRM", "GND", "11k",
                 ref="R_ACTIVATE_MON2", board_tag=BT)
 
-    # ── high-side parachute_cutter_activate (DMP6110) + level-shift + gate-clamp divider ─────
+    # ── high-side parachute_cutter_activate (BUK6D120-60P) + level-shift + gate-clamp divider ─────
+    # (OLD: DMP6110)
     # (2026-11-21) BUK6D120-60PX DFN2020MD-6 0.65 mm (was DMP6110 TSOT-26 1.0 mm)
     unlock = add_buk6d120_60px(d, ref="Q_PARACHUTE_CUTTER_ACTIVATE", board_tag=BT)
     for dp in ("D_1", "D_2", "D_3", "D_4", "D_5"):
@@ -2736,10 +2792,11 @@ def _build_activation_array(d: Design) -> None:
     for sp in ("S_1", "S_2"):
         _net(d, "ACTIVATE_HV").connect(unlock.pin(sp))      # source = the cutter rail
     _net(d, "PARACHUTE_CUTTER_ACTIVATE_G").connect(unlock.pin("G"))
-    # gate divider: ACTIVATE_HV ─100k─ G ─100k─ (BSS138 drain). parachute_cutter_activate → G≈16.5 V
-    # → V_GS≈-16.5 V (PFET on, inside ±20 V); without parachute_cutter_activate → G=ACTIVATE_HV (off).
+    # gate divider: ACTIVATE_HV ─100k─ G ─22k─ (NX7002 drain). Armed → V_GS = −0.82 × rail:
+    # −6.5 V at the 7.9 V low end (BUK6D120 V_GS(th) down to −3.2 V; R_DS(on) is
+    # specified at −4.5 / −10 V) … −13 V at 15.9 V (inside ±20 V). Disarmed → V_GS = 0.
     res_between(d, "ACTIVATE_HV", "PARACHUTE_CUTTER_ACTIVATE_G", "100k", ref="R_PARACHUTE_CUTTER_ACTIVATE_H", board_tag=BT)
-    res_between(d, "PARACHUTE_CUTTER_ACTIVATE_G", "PARACHUTE_CUTTER_ACTIVATE_GD", "100k", ref="R_PARACHUTE_CUTTER_ACTIVATE_L", board_tag=BT)
+    res_between(d, "PARACHUTE_CUTTER_ACTIVATE_G", "PARACHUTE_CUTTER_ACTIVATE_GD", "22k", ref="R_PARACHUTE_CUTTER_ACTIVATE_L", board_tag=BT)
     q_unlock = add_nx7002ak_215(d, ref="Q_PARACHUTE_CUTTER_ACTIVATE_LS", board_tag=BT)
     _net(d, "PARACHUTE_CUTTER_ACTIVATE_GD").connect(q_unlock.pin("3"))   # drain
     _net(d, "GND")        .connect(q_unlock.pin("2"))   # source
@@ -2754,8 +2811,10 @@ def _build_activation_array(d: Design) -> None:
     # tab → nichrome → its column tab ACT_COL_j → column NFET → GND. Only 8
     # nets (ACT_ROW_0..3, ACT_COL_0..3) cross to aft_end (was 16 wires + the
     # common); the series diodes leave NO sneak path. Selection comes from the
-    # fin MCU (G0B1, PA0..3 rows / PA5..8 columns: logic-level BSS138s, 100 k
-    # pull-downs → all off while it is unpowered), the release from the MP25
+    # fin MCU (U545, PC0..3 rows → NX7002AK row level-shifts / PA8..11 columns
+    # → SSM3K339R column N-FETs, 100 k pull-downs → all off while it is
+    # unpowered), the release from the MP25
+    # (OLD: G0B1, PA0..3 rows / PA5..8 columns: logic-level BSS138s)
     # (PARACHUTE_CUTTER_SET → master PFET): TWO processors must agree.
     # Firmware rule: at most ONE row and ONE column at a time.
     for r in range(4):
@@ -2766,10 +2825,11 @@ def _build_activation_array(d: Design) -> None:
         for sp in ("S_1", "S_2"):
             _net(d, "PARACHUTE_CUTTER_ACTIVATE").connect(q.pin(sp))
         _net(d, f"{row}_G").connect(q.pin("G"))
-        # gate divider off the PFET's own source: V_GS ≈ −16.5 V on, 0 V off
+        # gate divider off the PFET's own source: V_GS = −0.82 × rail on
+        # (−6.5…−13 V over 7.9-15.9 V), 0 V off — as the master
         res_between(d, "PARACHUTE_CUTTER_ACTIVATE", f"{row}_G", "100k",
                     ref=f"R_ACT_ROW{r}_H", board_tag=BT)
-        res_between(d, f"{row}_G", f"{row}_GD", "100k", ref=f"R_ACT_ROW{r}_L", board_tag=BT)
+        res_between(d, f"{row}_G", f"{row}_GD", "22k", ref=f"R_ACT_ROW{r}_L", board_tag=BT)
         ls = add_nx7002ak_215(d, ref=f"Q_ACT_ROW{r}_LS", board_tag=BT)
         _net(d, f"{row}_GD").connect(ls.pin("3"))
         _net(d, "GND").connect(ls.pin("2"))
@@ -2779,8 +2839,7 @@ def _build_activation_array(d: Design) -> None:
         # SSM3K339R: R_DS(on) guaranteed at V_GS 2.5 V (238 mΩ) — fully on at the
         # fin MCU's 3.3 V gate for the ≤ 0.24 A burn (the 60 V NX7002AK is only
         # specified at 5 V and could current-limit below the wire current).
-        # 40 V: unselected columns float up to the ≤ 15.9 V cutter rail; the 36 V TVS below
-        # (V_BR 38.2 V min) clamps ESD on the wire tabs.
+        # 40 V: unselected columns float up to the ≤ 15.9 V cutter rail.
         q = add_ssm3k339r(d, ref=f"Q_ACT_COL{c}", board_tag=BT)
         _net(d, f"ACT_COL_{c}").connect(q.pin("3"))
         _net(d, "GND").connect(q.pin("2"))
@@ -2789,8 +2848,6 @@ def _build_activation_array(d: Design) -> None:
         # column clamp tab: the return ends of its 4 wires
         ct = add_clamp_tab(d, ref=f"P_ACT_COL_{c}", board_tag="aft_end_board", feature="bottom")
         _net(d, f"ACT_COL_{c}").connect(ct.pin("1"))
-        tv = add_pesd36vs1ul(d, ref=f"D_ACT_COL{c}_TVS", board_tag="aft_end_board")   # floor pocket (locked)
-        _net(d, f"ACT_COL_{c}").connect(tv.pin("K")); _net(d, "GND").connect(tv.pin("A"))
     # Restraint-wire clamp tabs (aft_end BOTTOM, r 6.4 ring) + their series
     # steering diodes right above them (aft_end TOP, holder-floor pocket).
     for i in range(16):
@@ -2947,17 +3004,21 @@ def _add_ir_service_link(d: Design, board_tag: str, sfx: str = "",
     # D_IR_TX — VSMB1940X01 940 nm emitter, the TX half of the service link
     # (15 ns die → kbps–MHz OOK; the wand's receiver sets the rate). The
     # drive loop is TILE-LOCAL off BAT_PROT (alive in every state):
-    # BAT_PROT → LED → 2× 27 Ω → BSS138 → GND ≈ 44 mA @ 4 V driven rail /
-    # ≈ 31 mA @ 3.3 V shelf-diode rail (I_FM abs-max 200 mA; the split
-    # current R keeps each 0402 at ~26 mW @ 50 % modulation duty —
-    # firmware must cap continuous-ON dwell). Only the logic-level gate
+    # BAT_PROT → LED → 2× 27 Ω 0603 → SSM3K35CTC (Q_IR_TX) → GND. BAT_PROT
+    # spans ≈ 2.3–3.4 V on the shelf-diode rail (3.0–4.07 V pack − 0.7 V), up
+    # to ≈ 4.1 V driven and ≈ 4.8 V on the fixture, so with the ≈ 1.6 V
+    # LED + FET drop implied by the old figures the current runs ≈ 13–60 mA
+    # (≈ 0.1 W in each 27 Ω at 60 mA if held — firmware must cap
+    # continuous-ON dwell; I_FM abs-max 200 mA). Only the logic-level gate
     # net IR_TX crosses the backbone (→ WBA PA6, 3 joints): the WBA keys
     # the emitter from Standby with the MP25 dark, so a wand session — or
     # the bore-side optical downlink, the one channel that escapes a
     # chambered round (Ø30 steel bore is below cutoff at 2.4 GHz) — needs
     # no rail-up. 100 k gate pull-down holds it dark whenever the WBA is
     # unpowered (shelf); C_IR_TX is the local burst reservoir (real part,
-    # never ECM-absorbed — it feeds 44 mA edges at the end of the rail).
+    # never ECM-absorbed — it feeds the LED current edges at the end of the rail).
+    # OLD: BSS138, 0402 resistors; ≈ 44 mA @ 4 V driven rail / ≈ 31 mA @ 3.3 V
+    # shelf-diode rail, ~26 mW per 0402 @ 50 % duty
     tx = add_vsmb1940x01(d, ref=f"D_IR_TX{sfx}", board_tag=board_tag)
     _net(d, "BAT_PROT").connect(tx.pin("A"))
     _net(d, f"IR_TX_K{sfx}") .connect(tx.pin("K"))
@@ -2975,7 +3036,10 @@ def _add_ir_service_link(d: Design, board_tag: str, sfx: str = "",
                 ref=f"R_IR_TX_PD{sfx}", board_tag=board_tag)
     cap_to_gnd(d, "BAT_PROT", "1uF", ref=f"C_IR_TX{sfx}", board_tag=board_tag, pin=tx.pin("A"))
 
-    # ── IR activation_unlock wake — VBPW34FAS daylight-filtered PIN photodiode ─────────
+    # ── IR activation_unlock wake — VEMD5110X01 daylight-filtered PIN photodiode ─────────
+    # (790–1050 nm filter, smaller area than the VBPW34FAS it replaced: RECOMPUTE
+    # the photocurrent margin against the ≈ 5 µA threshold below. OLD: VBPW34FAS,
+    # 45–55 µA at 1 mW/cm², DS 81127; daylight filter λ < 780 nm blocked.)
     # The optical on-switch (Standby → Ready, the merged staged state):
     # deliberate ~950 nm IR
     # illumination at the nose wakes the WBA55 from Stop1 via EXTI12.
@@ -2983,8 +3047,8 @@ def _add_ir_service_link(d: Design, board_tag: str, sfx: str = "",
     # wakeup_board beside the WBA — the high-value bias stays OFF this
     # tile so the only long net is the photodiode's own cathode node).
     # Wake needs the node below V_IL ≈ 1 V: (3.3 − 1) / 470 k ≈ 5 µA of
-    # photocurrent; the part delivers 45–55 µA at 1 mW/cm² (950 nm,
-    # DS 81127) — a close-range IR wand saturates the margin. Sunlight
+    # photocurrent; (OLD part VBPW34FAS: 45–55 µA at 1 mW/cm², 950 nm,
+    # DS 81127 — a close-range IR wand saturated the margin). Sunlight
     # rejection is layered: the package daylight filter (λ < 780 nm
     # blocked), the recessed cup-nose IR hole's narrow acceptance cone, and
     # a WBA firmware persistence/pattern check (a false wake costs µJ —
@@ -3063,26 +3127,14 @@ def build_usb_nose(d: Design) -> None:
     _net(d, "USB_D_N").connect(usb.pin("A7")); _net(d, "USB_D_N").connect(usb.pin("B7"))
     # SBU1/2 (A8/B8) left unconnected — power + USB2 only.
 
-    # Depot single-cable power: USB 5 V VBUS ORed into BAT_PROT — the protected
-    # battery rail that feeds EVERYTHING (PMIC → COMP_5V/COMP_3V3/MP25-core, plus
-    # the radar buck + LDO tap BAT_PROT directly), so the depot USB-C runs the
-    # FULL unit (NPU + radar), not just a service rail. Q_USB_OR (DMP6110 P-FET
-    # ideal diode, 6.5 A) carries it; the binding limit is the ~3 A a non-PD
-    # USB-C source can deliver, not the switch. When USB is live it drives
-    # BAT_PROT to ≈4.94 V (5 V − 130 mΩ·I, was 5 V − V_F of a Schottky);
-    # BAT_PROT > BAT_RAW reverse-biases Q_ISO's body diode (and Q_ISO is force-OFF
-    # via the USB interlock), isolating the primary cells (no backfeed, no
-    # charging — a Li primary must never be charged). Q_USB_OR's own body diode
-    # blocks BAT_PROT from draining into a dead USB line on cell power, with its
-    # gate drive unpowered. The OR switch + its VBUS bulk cap
-    # live on POWER_BOARD (where BAT_PROT exists), so only USB_VBUS crosses
-    # the snake. The CC Rds (above) and the IR service-link pair (below) live
-    # on the radar beside the connector.
-    # The OR switch + VBUS bulk cap + the USB-wake interlock all carry
-    # board_tag="power_board" and are authored in build_power_board (the
-    # shared power tile must fab identically in EVERY config, USB depot
-    # present or not — economies of scale); only USB_VBUS crosses the
-    # snake to reach them.
+    # NOTE: build_usb_nose is not called by any board builder. If it were,
+    # VBUS lands on EXT_VIN (above) and takes the same path as the aft fixture:
+    # EXT_VIN → D_EXT_IN → U_EXT_EFUSE (TPS25940, ≈ 1.0 A limit) → BAT_PROT,
+    # with Q_ISO_EXT isolating the cells and Q_EXT_WAKE waking the round.
+    # OLD: VBUS ORed into BAT_PROT through Q_USB_OR (DMP6110 P-FET ideal diode,
+    # 6.5 A) on power_board, BAT_PROT ≈ 4.94 V (5 V − 130 mΩ·I), the ~3 A of a
+    # non-PD USB-C source running the FULL unit (NPU + radar); only USB_VBUS
+    # crossed the snake.
 
     # ── Nose optical service port — status LEDs RETIRED (2026-07-27) ────────
     # The green/red muzzle LEDs + their MP25 PG7/PG8 sinks are GONE: state
@@ -3127,7 +3179,10 @@ _ESD_LINES = {
                           "SYS_SPI_SCLK", "SYS_I2C_SDA", "SYS_I2C_SCL"),
     "activation_interface": ("FIN_HALL", "FIN_MCU_NRST", "FIN_MCU_SWCLK", "FIN_MCU_SWDIO"),
     "wakeup_board": ("WBA_NRST", "WBA_SWCLK", "WBA_SWDIO"),
-    # VDD_SENSE has no channel: its 1 k feeds 3V3_AON's ≈ 27 µF, which absorbs a strike
+    # VDD_SENSE has no channel: pad → 10 k R_VDD_SENSE → BAS40 D_VDD_SENSE → 3V3_AON.
+    # The diode blocks a positive strike, so the BAS40 (not avalanche-rated)
+    # and the 10 k take it — RE-JUSTIFY or add a PESD5V0L4UF channel.
+    # OLD: its 1 k feeds 3V3_AON's ≈ 27 µF, which absorbs a strike
     "aft_end_board": ("PARACHUTE_CUTTER_SET_PAD", "ACTIVATE_CONFIRM_PAD", "HALL_VIN", "JUMP_PAD"),
 }
 # Pins behind a series R (their own inner net per tag). The PMIC's RSTN and the
@@ -3264,7 +3319,9 @@ def build_flight_board(d: Design, board_tag: str = "flight_board",
     res_between(d, "3V3", "SYS_I2C_SCL", "4.7k", ref="RPU_SCL_EXT", board_tag=BTAG)
     res_between(d, "3V3", "SYS_I2C_SDA", "4.7k", ref="RPU_SDA_EXT", board_tag=BTAG)
 
-    # ── EXT_CAN transceiver (TCAN1042) — re-homed here from companion_compute ──
+    # ── EXT_CAN transceiver (TJA1462ATK, U_CAN_GW, on power_board) ──
+    # (OLD header: TCAN1042 — re-homed here from companion_compute; the move
+    # history below predates the TJA1462 swap)
     # The MP25 FDCAN1 controller (EXT_CAN_TX/RX) drives this PHY across the
     # LGA backbone; CANH/CANL are exposed at the TP_CAN_P/N pogo pads on
     # aft_end's service face. Moved off companion_compute to free top-face
@@ -3291,14 +3348,14 @@ def build_flight_board(d: Design, board_tag: str = "flight_board",
     _net(d, "EXT_CAN_RX").connect(can_gw.pin("RXD"))
     _net(d, "GND").connect(can_gw.pin("GND"))
     _net(d, "GND").connect(can_gw.pin("EP"))       # exposed pad
-    # VCC needs 4.5-5.5 V (SLLSES9D §7.4 — the GV variant UVLOs below
-    # that, so a 3V3-fed PHY sits in protected mode = bus dead). COMP_5V
-    # extends aft down the whole column (wakeup → activation → the battery
-    # spacers → aft_end) to feed it; VIO
-    # stays on 3V3 (3-5.5 V) level-shifting TXD/RXD to the MP25's 3.3 V
-    # FDCAN logic — exactly the split the V variant exists for. CAN is
+    # VCC on COMP_5V: the TJA1462 is a 5 V-VCC transceiver whose VIO pin
+    # (A variant) sets the TXD/RXD logic level — VIO is on COMP_3V3 (below).
+    # Confirm the VCC range against the TJA1462 DS. CAN is
     # alive only while the COMP boost runs, which is fine: the MP25 (the
     # only FDCAN controller) is only alive then too.
+    # OLD: VCC needs 4.5-5.5 V (SLLSES9D §7.4, TCAN1042 GV variant UVLO);
+    # COMP_5V extends aft down the whole column to feed it; VIO on 3V3
+    # (3-5.5 V), the split the V variant exists for.
     # Rail-audit disposition (2026-06-11): COMP_5V spanning power→wakeup→
     # activation is DELIBERATE — retraction via a 3.3 V CAN PHY was
     # considered and dropped; a high-power line through the whole stack
@@ -3369,17 +3426,19 @@ def build_flight_board(d: Design, board_tag: str = "flight_board",
     # Two sensor I2C buses (was three) — frees 2 LGA lands on the tight
     # companion↔flight joint for the depot USB pair, keeping all 3 IMUs.
     # ⚠ rule-sweep F5 (boot transient, ACCEPTED): 3V3 rises at QMAIN
-    # while the MP25's VDDIO (COMP_3V3 = PMIC BUCK2, rank 1) is still
+    # while the MP25's VDDIO (COMP_3V3 = PMIC BUCK4, rank 1) is still
     # down, so for the few PMIC-boot ms every 3V3 pull that reaches an
-    # MP25 TT pin (I2C2/3, SYS_I2C, PMIC INTN) pre-charges COMP_3V3
-    # through the TT clamp (~0.6 mA/line, ~4 mA total). Within the TT
+    # MP25 TT pin (I2C2/3, SYS_I2C; PMIC INTN now pulls to COMP_3V3)
+    # pre-charges COMP_3V3 through the TT clamp (~0.6 mA/line, ≈ 3.6 mA
+    # total over 6 lines). (OLD: BUCK2; INTN included; ~4 mA total) Within the TT
     # injection limits and the STPMIC25 bucks are pre-bias safe.
     # BRING-UP: scope COMP_3V3 pre-bias at main-switch turn-on.
     for bus in ("I2C2", "I2C3"):
         res_between(d, "3V3", f"{bus}_SCL", "4.7k", ref=f"RPU_{bus}_SCL", board_tag=BTAG)
         res_between(d, "3V3", f"{bus}_SDA", "4.7k", ref=f"RPU_{bus}_SDA", board_tag=BTAG)
 
-    # ── 3x ISM330DHCX IMU (INT1 -> M33 EXTI) ────────────────────────
+    # ── 3x ISM330DLC IMU (add_ism330dlctr; INT1 -> M33 EXTI) ────────
+    # (OLD: 3x ISM330DHCX)
     # I2C2: mag (BMM350 0x14) + IMU1 (SA0=0). I2C3: IMU2 (SA0=0) + IMU3 (SA0=1) —
     # distinct addresses per bus; two independent buses still isolate a fault.
     for idx, scl, sda, sa0 in [(1, "I2C2_SCL", "I2C2_SDA", "GND"),
@@ -3400,6 +3459,9 @@ def build_flight_board(d: Design, board_tag: str = "flight_board",
         _net(d, f"IMU{idx}_SDX").connect(imu.pin("SDX"))
         res_between(d, "3V3", f"IMU{idx}_SCX", "10k", ref=f"R_IMU{idx}_SCX_PU", board_tag=ITAG)
         res_between(d, "3V3", f"IMU{idx}_SDX", "10k", ref=f"R_IMU{idx}_SDX_PU", board_tag=ITAG)
+        # VERIFY: DS13012 below is the ISM330DHCX datasheet; the fitted
+        # ISM330DLC shares the package/pinout family — check its own DS
+        # for the aux-pin rule. (OLD: cited as the fitted part's DS)
         # Aux-SPI unused — DS13012 pin table: OCS_Aux "leave unconnected"
         # (it's the aux-interface enable; the old GND tie was an
         # unsanctioned strap), SDO_Aux "connect to Vdd_IO or leave
@@ -3418,10 +3480,11 @@ def build_flight_board(d: Design, board_tag: str = "flight_board",
     # (2026-11-20) C_CAM_VDD removed: a stray COMP_1V8 cap, the rail's only
     # user on this board (the camera has its own VDDIO decoupling).
 
-    # Launch detect (piezo comparator) lives on fin_ble_board — it sits by
-    # the piezo disk (the battery-compartment ceiling's top face since the
-    # 2026-07-31 stack reorder) so the high-Z analog stays local; only the
-    # digital COMP_OUT crosses to the M33 PD5 EXTI. The hardware confirm
+    # Launch detect (piezo comparator U_COMP_PZ) lives on aft_end_board's top,
+    # in the holder-floor pocket by the piezo disk, so the high-Z analog stays
+    # local; only the digital COMP_OUT crosses (→ Q_SHOCK_WAKE gate + MP25 PE11
+    # via 47 k). (OLD: on fin_ble_board, the battery-compartment ceiling's top
+    # face; COMP_OUT → M33 PD5 EXTI) The hardware confirm
     # AND-gate is retired: PARACHUTE_CUTTER_SET / ACTIVATE_CONFIRM are firmware GPIOs.
 
     # ── 4x AD8603 QPD transimpedance amps (board_tag=qpd_module, bottom face — directly behind the photodiode so
@@ -3556,7 +3619,8 @@ def build_power_board(d: Design) -> None:
     # fins) — and its own sum was off ×1000 (24 A × 10 ms = 240 mC, not µC;
     # 940 µF could hold that for ~40 µs). Now every heavy load sits behind a
     # boost/regulator with its own storage (fins + PMIC on COMP_5V_RAW, cutter
-    # on the 33 V boost, PA on XV_5V); BAT_RAW only needs low impedance for
+    # on the TPS61175 7.9-15.9 V boost off COMP_5V_RAW (OLD: "the 33 V boost"),
+    # PA on XV_5V); BAT_RAW only needs low impedance for
     # sub-100 µs edges. A ~4 A coincident step settles at ~0.5 V droop set by
     # the cells' source R (3 × (R_cell + 200 mΩ)) whatever the capacitance; the
     # bank just sets the edge time constant (~6 µs). 6 × 22 µF 10 V 0805,
@@ -3567,17 +3631,21 @@ def build_power_board(d: Design) -> None:
         _net(d, "BAT_RAW").connect(_c.pin("1")); _net(d, "GND").connect(_c.pin("2"))
 
     # Q_ISO — ideal-diode reverse-block, BAT_RAW (cell) → BAT_PROT (load /
-    # USB-OR point). Body diode (drain=BAT_RAW → source=BAT_PROT) passes
-    # the cell FORWARD and BLOCKS BAT_PROT→cell, so depot USB (≈4.94 V on
-    # BAT_PROT via the Q_USB_OR ideal diode) cannot charge the primary.
+    # external-power point). Body diode (drain=BAT_RAW → source=BAT_PROT) passes
+    # the cell FORWARD and BLOCKS BAT_PROT→cell, so the fixture supply
+    # (EXT_VIN → D_EXT_IN → U_EXT_EFUSE: BAT_PROT ≈ 4.7-4.9 V nominal, below
+    # 6 V at the 6.32 V contact OVP) cannot charge the primary.
     # Default OFF (gate≈source via R_ISO_H, V_GS≈0) → body-diode-only,
-    # ~nA reverse leakage → NANOPOWER shelf, no IQ on the cell. Firmware
-    # pulls it fully ON in flight (BAT_ISO_EN) for a low-drop forward
-    # path; depot-USB force-OFF is a HARDWARE interlock (Q_ISO_EXT),
-    # independent of firmware. PMPB15XP: logic-level −12 V, 19 mΩ at
+    # ~nA reverse leakage → NANOPOWER shelf, no IQ on the cell. Hardware
+    # turns it fully ON whenever QMAIN is closed (REG_IN_MAIN → 47k R_ISO_EN_PU
+    # → BAT_ISO_EN; no GPIO on BAT_ISO_EN) for a low-drop forward path;
+    # external-power force-OFF is a HARDWARE interlock (Q_ISO_EXT on EXT_VIN).
+    # PMPB15XP: logic-level −12 V, 19 mΩ at
     # V_GS −4.5 V / 33 mΩ at −1.8 V, 8.2 A — fully enhanced at the cell
     # voltage; carries the whole pack (the radar taps BAT_PROT downstream
-    # of this, ahead of QMAIN). BAT_PROT ≤ 5.6 V keeps V_DS / V_GS inside ±12 V. Same high-side P-FET + NFET gate-pull idiom as Q_PARACHUTE_CUTTER_ACTIVATE.
+    # of this, ahead of QMAIN). BAT_PROT < 6 V keeps V_DS / V_GS inside ±12 V. Same high-side P-FET + NFET gate-pull idiom as Q_PARACHUTE_CUTTER_ACTIVATE.
+    # OLD: depot USB ≈ 4.94 V on BAT_PROT via the Q_USB_OR ideal diode;
+    # firmware pulls Q_ISO ON in flight (BAT_ISO_EN); BAT_PROT ≤ 5.6 V
     # NOTE: forward-drop, gate-drive timing and the USB interlock want
     # bench/sim confirmation before fab (analog behaviour, not modelled
     # by the connectivity build).
@@ -3595,43 +3663,47 @@ def build_power_board(d: Design) -> None:
     q_iso_drv = add_ssm3k35ctc_l3f(d, ref="Q_ISO_DRV", board_tag=BTAG)
     _net(d, "BAT_ISO_GD").connect(q_iso_drv.pin("3"))   # drain → gate divider
     _net(d, "GND")       .connect(q_iso_drv.pin("2"))   # source
-    _net(d, "BAT_ISO_EN").connect(q_iso_drv.pin("1"))   # gate (driven via R_ISO_EN_S)
+    _net(d, "BAT_ISO_EN").connect(q_iso_drv.pin("1"))   # gate (R_ISO_EN_PU from REG_IN_MAIN; OLD: driven via R_ISO_EN_S)
     res_between(d, "BAT_ISO_EN", "GND", "100k", ref="R_ISO_EN_PD", board_tag=BTAG)
-    # SAFETY: BAT_ISO_EN is driven from the MP25 GPIO through a 10k SERIES R so
-    # the hardware USB interlock below ALWAYS wins — Q_ISO_EXT (RDS ~Ω) sinks
-    # BAT_ISO_EN to GND even against a push-pull GPIO driving high through 10k
-    # (contention bounded to ~0.33 mA). A primary cell must never be back-fed,
-    # so firmware MUST NOT be able to override the interlock.
+    # SAFETY: no GPIO drives BAT_ISO_EN — only the 47k R_ISO_EN_PU from
+    # REG_IN_MAIN — so the hardware interlock below ALWAYS wins: Q_ISO_EXT
+    # (RDS ~Ω) sinks BAT_ISO_EN to GND against the 47k (contention ≤ ≈ 0.13 mA).
+    # A primary cell must never be back-fed, and firmware cannot override it.
+    # OLD: BAT_ISO_EN driven from the MP25 GPIO through a 10k series R
+    # (R_ISO_EN_S), contention ~0.33 mA
     # Q_ISO turns on in HARDWARE whenever QMAIN is closed: REG_IN_MAIN pulls
-    # BAT_ISO_EN up (47k against the 100k pull-down → ≥ 1.7 V at a 2.5 V pack,
-    # SSM3K35 V_th ≤ 1.0 V), so the pack never runs through the body diode
+    # BAT_ISO_EN up (47k against the 100k pull-down; before Q_ISO is on,
+    # REG_IN_MAIN ≈ cell − 0.7 V body diode → ≈ 1.56 V at a 3.0 V pack,
+    # SSM3K35 V_th ≤ 1.0 V — thin but enough; OLD: ≥ 1.7 V at a 2.5 V pack,
+    # no body-diode drop), so the pack never runs through the body diode
     # (1.9 A / 1.2 V max) at boot or during an MP25 reset. Shelf: REG_IN_MAIN
     # is off → Q_ISO off, no leakage path. Q_ISO_EXT still forces it off.
     res_between(d, "REG_IN_MAIN", "BAT_ISO_EN", "47k", ref="R_ISO_EN_PU", board_tag=BTAG)
-    # Depot-USB hardware interlock: VBUS present → Q_ISO_EXT pulls BAT_ISO_EN
-    # low → Q_ISO OFF → body diode reverse-blocks → cell isolated, regardless
-    # of (and overriding) firmware. The body diode is the unconditional backstop;
-    # this interlock only matters in the one window where firmware has turned the
-    # channel ON (low-drop forward) and USB is then plugged.
+    # External-power hardware interlock: EXT_VIN present (fixture contact) →
+    # Q_ISO_EXT pulls BAT_ISO_EN low → Q_ISO OFF → body diode reverse-blocks →
+    # cell isolated. The body diode is the unconditional backstop; this
+    # interlock only matters in the one window where QMAIN has turned the
+    # channel ON (low-drop forward) and the fixture is then connected.
+    # OLD: depot-USB interlock on VBUS present; window = firmware turned it ON
     q_iso_usb = add_ssm3k35ctc_l3f(d, ref="Q_ISO_EXT", board_tag=BTAG)
     _net(d, "BAT_ISO_EN")  .connect(q_iso_usb.pin("3"))   # drain → force EN low
     _net(d, "GND")         .connect(q_iso_usb.pin("2"))   # source
     _net(d, "BAT_ISO_EXTG").connect(q_iso_usb.pin("1"))   # gate
-    res_between(d, "EXT_VIN",      "BAT_ISO_EXTG", "100k", ref="R_ISO_EXT_H", board_tag=BTAG)   # 0.451×: ≤ 9.0 V at ±20 V
-    res_between(d, "BAT_ISO_EXTG",  "GND",          "82k",  ref="R_ISO_EXT_L", board_tag=BTAG)
+    res_between(d, "EXT_VIN",      "BAT_ISO_EXTG", "100k", ref="R_ISO_EXT_H", board_tag=BTAG)   # 0.320×: +6.4 V at +20 V, −7.7 V at −24 V
+    res_between(d, "BAT_ISO_EXTG",  "GND",          "47k",  ref="R_ISO_EXT_L", board_tag=BTAG)
 
     cap_to_gnd(d, "BAT_PROT", "100uF", ref="CBAT1", board_tag=BTAG, feature="bottom")
     cap_to_gnd(d, "BAT_PROT", "100uF", ref="CBAT2", board_tag=BTAG, feature="bottom")
     cap_to_gnd(d, "BAT_PROT", "1uF",   ref="CBAT3", board_tag=BTAG)
 
     # ── add_companion_power — ONE shared 5 V boost (PMIC + fins) ─────
-    # Merged: this boost replaces the separate fins U_FINBOOST — it now feeds the
-    # PMIC (MP25) AND the 4 DRV8428E fin drivers (which tap COMP_5V_RAW one gap
-    # away). TPS61175 (3 A min switch limit, SLVS892F) — upsized 2026-06-11
-    # from the 2 A TPS61085 (rail-audit item; combined load ~2–2.5 A pk @ 5 V).
-    # Continuous capability IOUT(max) = VIN·ILIM·(1−ΔI/2)·η/VOUT ≈ 1.55 A at
-    # VIN=3.0 V → ~2.2 A at 4.2 V (DS Eq.8); fin VM pulses above that ride the
-    # ~70 µF output bank (C_BOOST_OUT* + C_FIN_VM_BULK + LC-side caps).
+    # U_COMP_BOOST = LTC3124 (below): REG_IN_MAIN → COMP_5V_RAW = 5.02 V. It
+    # replaces the separate fins U_FINBOOST and feeds the PMIC (MP25, via
+    # L_PMIC_FILT → COMP_5V), the 4 TC78H653 fin drivers, the cutter boost
+    # and the 3V3 buck; fin VM pulses ride the COMP_5V_RAW output bank.
+    # OLD: TPS61175 (3 A min switch limit, SLVS892F; upsized from the 2 A
+    # TPS61085), COMP_5V ≈ 5.03 V, IOUT(max) ≈ 1.55 A at VIN 3.0 V → ~2.2 A at
+    # 4.2 V (DS Eq.8), feeding the PMIC + 4 DRV8428E fin drivers; ~70 µF bank.
     # The fins sit on COMP_5V_RAW (boost output, noisy side); an LC filter
     # (L_PMIC_FILT) isolates the PMIC's COMP_5V so motor switching doesn't
     # reach the MP25 core rails.
@@ -3745,11 +3817,11 @@ def build_power_board(d: Design) -> None:
     cap_to_gnd(d, "COMP_5V", "22uF/HV", ref="C_PMIC_5V_FILT", board_tag=BTAG)
 
     # Companion-3V3 LDO (U_COMP_33) REMOVED — the two 3.3 V rails are unified.
-    # The companion's 3.3 V loads (MP25 VDD-IO + SPI-NAND) now draw from the
-    # single 3V3 rail generated on wakeup_board (MCP1640 boost → LDL112 LDO).
-    # Both 3.3 V domains already shared the same system-on enable (off in
-    # shelf), so this drops a duplicate boost-tap + LDO without changing
-    # sequencing or hold-up. COMP_5V is still produced (TPS61175) for the PMIC.
+    # The companion's 3.3 V loads draw from the single 3V3 rail: a TPS62822
+    # buck off COMP_5V_RAW on power_board's bottom. COMP_5V (for the PMIC)
+    # comes from the LTC3124 through L_PMIC_FILT.
+    # OLD: 3V3 generated on wakeup_board (MCP1640 boost → LDL112 LDO); COMP_5V
+    # produced by the TPS61175; both 3.3 V domains shared the system-on enable.
 
     # ── add_stpmic2 — STPMIC25APQR multi-rail PMIC ───────────────────
     pmic = add_stpmic25apqr(d, ref="U_PMIC", board_tag=BTAG)
@@ -3772,10 +3844,11 @@ def build_power_board(d: Design) -> None:
     _net(d, "GND").connect(pmic.pin("GNDLDO"))
 
     # VIO — IO-ring reference for SCL/SDA/RSTn/INTn/PWRCTRLx (DS spec
-    # 1.7-3.6 V). Tied to the always-on 3V3 bootstrap rail: it matches
-    # the I2C2 bus pull-ups (RPU_I2C2_*) and keeps WAKEUPn/RSTn (whose
-    # internal pull-ups reference VIO) alive while the PMIC's own COMP
-    # rails are down — a PMIC-generated VIO could never be woken.
+    # 1.7-3.6 V). Tied to 3V3 (up with QMAIN, ahead of the PMIC; 3V3_AON is
+    # the always-on rail): it matches the I2C2 bus pull-ups (RPU_I2C2_*) and
+    # keeps WAKEUPn/RSTn (whose internal pull-ups reference VIO) alive while
+    # the PMIC's own COMP rails are down — a PMIC-generated VIO could never
+    # be woken. (OLD: 3V3 described as the always-on bootstrap rail)
     _net(d, "3V3").connect(pmic.pin("VIO"))
     # VBUS stays floating per DS Table 3 "not used" column (USB power-source
     # detect unused). VREFDDR (pin 45) unused → floating (DS14278 Table 3):
@@ -3846,13 +3919,14 @@ def build_power_board(d: Design) -> None:
     # tie BOTH LDO3IN and LDO3OUT to VIN when not used (no output cap).
     _net(d, "COMP_5V").connect(pmic.pin("LDO3OUT"))
 
-    # Control — I²C on the system I2C2 bus (MP25 PB5/PB4; the TMP117 on
+    # Control — I²C on the system I2C2 bus (MP25 PB5/PB4; the MCP9808 on
     # this tile already rides it, pull-ups RPU_I2C2_* to 3V3 live on
     # wakeup_board). (2026-11-21) The buck map now MATCHES the STPMIC25A
     # factory NVM (see "Active BUCKs"), so the core rails come up right with
-    # no programming; I²C turns on BUCK6 (DDR VDD/VDDQ), LDO6 (VPP 2.5 V) and
-    # LDO5 (camera 2.8 V), raises BUCK1 to 0.9 V, and the provisioning pass
-    # sets the unused BUCK7 / LDO2/4 to rank 0.
+    # no programming; I²C turns on BUCK6 (DDR3L VDD/VDDQ 1.35 V) and LDO5
+    # (camera 2.8 V), raises BUCK1 to 0.9 V, and the provisioning pass sets
+    # the unused BUCK7 / LDO2/4 to rank 0. LDO6 stays off (DDR3L has no VPP).
+    # OLD: I²C also turned on LDO6 (VPP 2.5 V); the TMP117 rode I2C2
     _net(d, "I2C2_SCL")    .connect(pmic.pin("SCL"))
     _net(d, "I2C2_SDA")    .connect(pmic.pin("SDA"))
     # RSTn ↔ MP25 NRST (bidirectional open drain, as ST's reference): the PMIC
@@ -3930,16 +4004,14 @@ def build_power_board(d: Design) -> None:
     cap_to_gnd(d, "COMP_5V", "100nF", ref="C_PMIC_VIN2",
                embedded_cap_absorbs=True, board_tag=BTAG, pin=(pmic.ref, None))
 
-    # Reset + PWR_OK open-drain pull-ups — to 3V3 (= VIO rail), not
-    # COMP_5V: RSTn/INTn abs max is +4.2 V (DS14278 Table 4).
-    # Rule-sweep: 3V3 (not COMP_3V3) is LOAD-BEARING for RSTn/PONKEY/
-    # WAKEUP — COMP_3V3 is BUCK2's own output, pulling reset to it is a
-    # chicken-and-egg lockup. INTN's MP25 reader sees the F5 boot
-    # transient (note at the I2C2/3 pull-ups).
-    # To COMP_3V3 (the MP25's VDDIO): the PMIC holds RSTn low through
+    # Reset + PWR_OK open-drain pull-ups (RSTn/INTn abs max +4.2 V, DS14278
+    # Table 4, so not COMP_5V).
+    # To COMP_3V3 (the MP25's VDDIO, PMIC BUCK4): the PMIC holds RSTn low through
     # INIT / OFF / CHECK&LOAD / POWER_UP (DS14278 §5.1.2), so there is no
     # lock-up, and a 3V3 sag no longer pulls NRST or injects into the
     # unpowered MP25.
+    # OLD: pull-ups to 3V3 (= VIO rail), "LOAD-BEARING" — COMP_3V3 as BUCK2's
+    # own output would be a chicken-and-egg lockup; INTN saw the F5 boot transient.
     res_between(d, "COMP_3V3", "NRST",        "10k",
                 ref="R_PMIC_NRST",   board_tag=BTAG)
     res_between(d, "COMP_3V3", "PMIC_PWR_OK", "10k",
@@ -3967,62 +4039,30 @@ def build_power_board(d: Design) -> None:
     _net(d, "GND")       .connect(tmp.pin("EP"))    # DFN-8 exposed pad → GND
     cap_to_gnd(d, "3V3", "100nF", ref="C_TMP1",
                embedded_cap_absorbs=True, board_tag=BTAG, pin=tmp.pin("V+"))
-    # NB: system.py's TMP117 placeholder doesn't expose EP. The smash
-    # factory does — leave unconnected to match.
+    # MCP9808 DFN-8: EP → GND (above).
+    # OLD: system.py's TMP117 placeholder doesn't expose EP; leave unconnected to match.
 
-    # ── Depot-USB power OR + wake interlock (moved here from
-    # the nose_cap builder 2026-08-28: these are power_board parts — "the OR
-    # diode + its VBUS bulk cap live on POWER_BOARD (where BAT_PROT
-    # exists)" — and the shared power tile must fab identically in every
-    # config, USB depot present or not). USB 5 V VBUS ORed into BAT_PROT —
-    # the protected battery rail that feeds EVERYTHING, so the depot USB-C
-    # runs the FULL unit. In configs without the nose USB connector
-    # USB_VBUS is a stub net — the parts still fab (shared bare board).
-    #
-    # Q_USB_OR — IDEAL-DIODE OR (replaced the MBRS540T3G Schottky
-    # D_USB_PWR 2026-09-02). The Schottky was a SHELF-LEAKAGE fault, not
-    # merely an oversized package: BAT_PROT sits at cell − 0.7 V through
-    # Q_ISO's body diode in shelf (power_states.md), so the OR device is
-    # reverse-biased across ~3 V for the whole storage life with its anode
-    # tied to ground by the wake divider. MBRS540T3G Fig 3 (typical)
-    # reads ~3 µA at 3 V / 25 °C, doubling every ~9 °C — against a ~1 µA
-    # TOTAL shelf budget, i.e. >the whole pack over the 15 y claim, and
-    # enough return current through R_EXTWK_G/R_EXTWK_PD to walk
-    # EXTWK_GATE up to a BSS138 threshold and self-wake a warm round.
-    # Schottky low-V_F and high I_R are the same physics; a silicon PN
-    # diode fixes the leak but its ~0.8 V drop puts BAT_PROT BELOW the
-    # cells at the low end of USB tolerance, which breaks the isolation.
-    #
-    # So: the same P-FET ideal-diode idiom as Q_ISO, one net away, with
-    # BAT_PROT as the shared source — Q_ISO's drains face the cell,
-    # Q_USB_OR's face VBUS, a textbook 2-input ideal-diode OR. Body diode
-    # (drain=USB_VBUS → source=BAT_PROT) passes VBUS FORWARD and blocks
-    # BAT_PROT→VBUS, so the dead-USB backfeed the Schottky blocked is
-    # still blocked with the gate drive unpowered. OFF-state leak is
-    # DMP6110 I_DSS (~nA, −1 µA max) instead of Schottky junction leak.
-    # Drop at a ~0.5 A depot load is 130 mΩ ≈ 65 mV (was ~400 mV), so
-    # BAT_PROT ≈ 4.94 V against ~4 V cells — the reverse-bias margin that
-    # keeps Q_ISO's body diode off GROWS from ~0.35 V to ~0.94 V.
-    # Purely hardware: firmware is not in this path at all.
-    #
-    # (2026-11-20, user) ON THE USB NOSE, next to the USB-C: the OR + its
-    # VBUS-presence driver + VBUS bulk only exist where the connector does
-    # (`core`), not in every config. The 3 A now comes up the crown as
-    # BAT_PROT (3 teeth); VBUS crosses only as a presence signal (1 tooth)
-    # for Q_ISO_EXT / the USB wake / the MP25 VBUS detect, which stay put.
-    # NOTE: like Q_ISO, the forward drop and the gate-drive timing want
-    # bench confirmation before fab (analog behaviour, not modelled by
-    # the connectivity build).
-    # (2026-11-23, user) NO USB power path any more: external power comes in
-    # at the AFT END (the development fixture's pins on the aft-cap EXT POWER
-    # contacts) through ONE low-leakage SILICON diode into BAT_PROT, on
-    # aft_end_board. The ideal-diode OR block (Q_USB_OR + driver + dividers +
-    # bulk) is gone. Silicon, not Schottky: the shelf-leak argument above;
-    # its ~0.8 V drop no longer matters because the fixture sets its own
-    # supply (≈ 5.6 V → BAT_PROT ≈ 4.8 V, above the cells, inside the
-    # rail's limits). Q_ISO_EXT (interlock: cells isolated) and Q_EXT_WAKE
-    # (wake) still sense EXT_VIN. PNS40010AER: 1 A — bench / fixture loads
-    # only; firing actuators from the fixture needs the cells.
+    # ── External power in (EXT_VIN) — D_EXT_IN + U_EXT_EFUSE on power_board ──
+    # The aft-cap EXT POWER contacts (the development fixture's pins) feed
+    # EXT_VIN → D_EXT_IN (PNS40010AER low-leakage SILICON diode, 1 A) →
+    # U_EXT_EFUSE (TPS25940-Q1) → BAT_PROT. No USB power path, no Q_USB_OR.
+    # Silicon, not Schottky: BAT_PROT sits at cell − 0.7 V through Q_ISO's body
+    # diode in shelf, so the diode is reverse-biased across ~3 V for the whole
+    # storage life; a Schottky (MBRS540T3G Fig 3: ~3 µA at 3 V / 25 °C,
+    # doubling every ~9 °C) would beat the ~1 µA TOTAL shelf budget and could
+    # walk EXTWK_GATE up through R_EXTWK_G/R_EXTWK_PD and self-wake a warm
+    # round. The silicon drop does not matter: the fixture sets its own supply
+    # (≈ 5.6 V → BAT_PROT ≈ 4.8 V, above the cells, inside the rail's limits).
+    # Q_ISO_EXT (interlock: cells isolated) and Q_EXT_WAKE (wake) sense
+    # EXT_VIN. 1 A — bench / fixture loads only; firing actuators from the
+    # fixture needs the cells. NOTE: forward drop and gate-drive timing want
+    # bench confirmation before fab (analog, not modelled by the build).
+    # OLD: depot-USB power OR. USB VBUS → Q_USB_OR (DMP6110 P-FET ideal diode,
+    # replaced the MBRS540T3G D_USB_PWR Schottky 2026-09-02) → BAT_PROT ≈ 4.94 V
+    # at ~0.5 A (130 mΩ ≈ 65 mV), Q_ISO reverse margin ~0.94 V; first on
+    # power_board, then (2026-11-20) on the USB nose with 3 A up the crown as
+    # BAT_PROT and VBUS only as a presence signal; then (2026-11-23) one silicon
+    # diode on aft_end_board.
     from smash.parts.swaps_2026_11 import add_pns40010aerx
     # On power_board (EXT_VIN already reaches it; no new lane), in front of the
     # eFuse: it takes a REVERSED supply (the eFuse's IN is only −0.3 V rated).
@@ -4030,8 +4070,11 @@ def build_power_board(d: Design) -> None:
     _net(d, "EXT_VIN")  .connect(d_ext.pin("2"))      # anode  ← fixture supply
     _net(d, "EXT_VIN_D").connect(d_ext.pin("1"))      # cathode → eFuse IN
     # EXT_VIN eFuse (B3): TPS25940-Q1 between the diode and BAT_PROT. Cuts at
-    # 6.6 V on the contact (back on < 6.1 V) so BAT_PROT stays ≤ 5.9 V (the
-    # 6 V-abs-max regulators behind it), limits to ≈ 1.0 A (D_EXT_IN's rating;
+    # 6.32 V on the contact (back on < 5.87 V; R_EFUSE_OV 158k, below) so with
+    # D_EXT_IN's ≈ 0.6 V BAT_PROT stays below the 6 V-abs-max regulators
+    # behind it (verify the diode drop at minimum load on the bench).
+    # OLD: cut at 6.6 V (back on < 6.1 V), BAT_PROT ≤ 5.9 V.
+    # It limits to ≈ 1.0 A (D_EXT_IN's rating;
     # also a tower-internal short on the programmer), ramps ≈ 0.5 V/ms into
     # BAT_PROT's bulk, auto-retries after a thermal trip. Its REVERSE BLOCKING
     # isolates BAT_PROT (live from the cells) from an unplugged contact — the
@@ -4049,12 +4092,14 @@ def build_power_board(d: Design) -> None:
     _net(d, "EXT_EFUSE_OVP").connect(ef.pin("OVP"))
     _net(d, "EXT_EFUSE_ILIM").connect(ef.pin("ILIM"))
     _net(d, "EXT_EFUSE_DVDT").connect(ef.pin("DVDT"))
-    # EXT_VIN ─ 750k ─ EN ─ 100k ─ OVP ─ 150k ─ GND (thresholds 0.99 V):
-    # EN on at 0.99 × 1000/250 = 3.96 V, OVP at 0.99 × 1000/150 = 6.6 V
-    # (falling 0.92 V → 6.13 V). At 20 V on the contact EN sits at 5 V (< 20 V abs).
+    # EXT_VIN ─ 750k ─ EN ─ 100k ─ OVP ─ 158k ─ GND (thresholds 0.99 V):
+    # EN on at 0.99 × 1008/258 = 3.87 V, OVP at 0.99 × 1008/158 = 6.32 V on
+    # the contact (falling 0.92 V → 5.87 V, above the 5.6 V fixture), so with
+    # D_EXT_IN's ≈ 0.6 V at low current BAT_PROT stays below its 6 V parts.
+    # At 20 V on the contact EN sits at 5.1 V (< 20 V abs).
     res_between(d, "EXT_VIN", "EXT_EFUSE_EN", "750k", ref="R_EFUSE_UV1", board_tag="power_board")
     res_between(d, "EXT_EFUSE_EN", "EXT_EFUSE_OVP", "100k", ref="R_EFUSE_UV2", board_tag="power_board")
-    res_between(d, "EXT_EFUSE_OVP", "GND", "150k", ref="R_EFUSE_OV", board_tag="power_board")
+    res_between(d, "EXT_EFUSE_OVP", "GND", "158k", ref="R_EFUSE_OV", board_tag="power_board")
     # reversed supply: clamp the top tap (EN and OVP pins are −0.3 V rated)
     d_efc = add_bas40_02l(d, ref="D_EFUSE_CLAMP", board_tag="power_board")
     _net(d, "GND").connect(d_efc.pin("A")); _net(d, "EXT_EFUSE_EN").connect(d_efc.pin("K"))
@@ -4064,8 +4109,8 @@ def build_power_board(d: Design) -> None:
     # ESD at the contact: BIDIRECTIONAL 24 V (PESD2CANFD24V-QB, both channels
     # on EXT_VIN, the CAN TVS's part) so that NOTHING on the contact dies inside
     # one envelope: −24…+20 V DC of either polarity is survived by every part
-    # (this diode, D_EXT_IN 400 V, the eFuse 20 V behind it, the 0.45× gate
-    # dividers ≤ 9.0 V); above +20 V the eFuse is the first casualty. Its 33 V
+    # (this diode, D_EXT_IN 400 V, the eFuse 20 V behind it, the 0.32× gate
+    # dividers −7.7…+6.4 V); above +20 V the eFuse is the first casualty. Its 33 V
     # ESD clamp is ns-long and lands on the eFuse's 100 nF behind D_EXT_IN
     # (an 8 kV / 150 pF strike ≈ 12 V of rise there). On power_board next to
     # D_EXT_IN: every part on EXT_VIN is there (nothing taps the lane on the
@@ -4076,27 +4121,28 @@ def build_power_board(d: Design) -> None:
     _net(d, "EXT_VIN").connect(tvs_ext.pin("K2"))
     _net(d, "GND")    .connect(tvs_ext.pin("CC"))
 
-    # ── Depot-USB WAKE: VBUS presence joins the MAIN_SW_GATE open-drain
-    # OR (4th member after the NFC GPO diode, QHOLD/MP25, QHOLD2/WBA) —
-    # plugging the depot cable powers the round up DELIBERATELY (not via
-    # the marginal V_GS the diode-OR would otherwise produce). The load
-    # then runs ENTIRELY from USB: VBUS−0.4 ≈ 4.7 V on BAT_PROT sits
-    # above the 4 V cells, so Q_ISO (force-OFF by the USB interlock, body
-    # diode reverse-biased) keeps the pack at zero load-current — only the
-    # 3V3_AON trinkets draw from the cells during a depot session (no eFuse
-    # IQ any more). Unplug: VBUS falls → Q_EXT_WAKE and the Q_ISO interlock
+    # ── External-power WAKE: EXT_VIN presence (the fixture contact) joins
+    # the MAIN_SW_GATE open-drain OR (with QHOLD/MP25, QHOLD2/WBA and the
+    # D_JUMP_WAKE / D_JUMP_WAKE2 legs) — connecting the fixture powers the
+    # round up DELIBERATELY. The load then runs ENTIRELY from the fixture:
+    # 5.6 V − D_EXT_IN ≈ 4.8 V on BAT_PROT sits above the ≤ 4.07 V cells, so
+    # Q_ISO (force-OFF by Q_ISO_EXT, body diode reverse-biased) keeps the pack
+    # at zero load-current — only the 3V3_AON loads draw from the cells.
+    # Disconnect: EXT_VIN falls → Q_EXT_WAKE and the Q_ISO interlock
     # release; if no firmware hold is up the round drops cleanly back to
     # shelf, else Q_ISO's body diode hands the load back to the cells.
+    # OLD: depot-USB VBUS wake, 4th member after the NFC GPO diode;
+    # VBUS − 0.4 ≈ 4.7 V on BAT_PROT above the 4 V cells
     q_usbwk = add_ssm3k35ctc_l3f(d, ref="Q_EXT_WAKE", board_tag=BTAG,
                           feature="bottom")  # keep the saturated companion joint face clear
     _net(d, "MAIN_SW_GATE").connect(q_usbwk.pin("3"))   # Drain → the latch OR
     _net(d, "GND")         .connect(q_usbwk.pin("2"))   # Source
-    _net(d, "EXTWK_GATE")  .connect(q_usbwk.pin("1"))   # Gate ← VBUS divider
-    # 100k / 82k (0.451×): ±20 V on the contact keeps both wake gates at ±9.0 V
-    # (SSM3K35 V_GS ±10 V; was 0.91× → 18 V); 4 V still gives 1.8 V (V_th ≤ 1.0)
+    _net(d, "EXTWK_GATE")  .connect(q_usbwk.pin("1"))   # Gate ← EXT_VIN divider (OLD: VBUS divider)
+    # 100k / 47k (0.320×): −24…+20 V on the contact keeps both wake gates at
+    # −7.7…+6.4 V (SSM3K35 V_GS ±10 V); 4 V still gives 1.3 V (V_th ≤ 1.0)
     res_between(d, "EXT_VIN",   "EXTWK_GATE", "100k",
                 ref="R_EXTWK_G",  board_tag=BTAG)
-    res_between(d, "EXTWK_GATE", "GND",        "82k",
+    res_between(d, "EXTWK_GATE", "GND",        "47k",
                 ref="R_EXTWK_PD", board_tag=BTAG)
 
     # P_AFT_LGA removed: activation_interface is now flex-connected to
@@ -4187,11 +4233,12 @@ def build_wakeup_board(d: Design) -> None:
                pin=qmain.pin("G"))
 
     # Gate pull-up on BAT_RAW (the always-live cell rail): holds QMAIN
-    # off in shelf. With the eFuse gone, BAT_PROT is now ALIVE in shelf
-    # through Q_ISO's body diode (≈ cell − 0.7 V), so the NFC GPO pull-up
-    # to BAT_PROT still works and QMAIN gates REG_IN_MAIN directly — no
-    # eFuse-enable step. Depot-USB plug-in wakes the round EXPLICITLY via
-    # Q_EXT_WAKE (power_board), which joins this gate's open-drain OR.
+    # off in shelf. BAT_PROT is ALIVE in shelf through Q_ISO's body diode
+    # (≈ cell − 0.7 V), and QMAIN gates REG_IN_MAIN directly — no
+    # eFuse-enable step. Connecting the fixture (EXT_VIN) wakes the round
+    # EXPLICITLY via Q_EXT_WAKE (power_board), which joins this gate's
+    # open-drain OR. OLD: the NFC GPO pull-up to BAT_PROT still worked;
+    # depot-USB plug-in woke it.
     res_between(d, "BAT_RAW", "MAIN_SW_GATE", "1M",
                 ref="RMAIN_PU",     board_tag=BTAG)
     cap_to_gnd(d, "MAIN_SW_GATE", "100nF", ref="CMAIN_HOLD", board_tag="power_board", feature="bottom")
@@ -4199,8 +4246,9 @@ def build_wakeup_board(d: Design) -> None:
     # (Q_EFEN removed with the eFuse — there is no longer an eFuse EN to
     # gate. The wake now self-sequences through Q_ISO's body diode:
     # MAIN_SW_GATE low → QMAIN conducts → REG_IN_MAIN rises off the
-    # already-live BAT_PROT. Every hold — NFC GPO diode, QHOLD/MP25,
-    # QHOLD2/WBA — gates QMAIN alone now.)
+    # already-live BAT_PROT. Every member of the gate OR — QHOLD/MP25,
+    # QHOLD2/WBA, Q_EXT_WAKE, D_JUMP_WAKE / D_JUMP_WAKE2 — gates QMAIN alone.
+    # OLD: NFC GPO diode, QHOLD/MP25, QHOLD2/WBA)
 
     qhold = add_ssm3k35ctc_l3f(d, ref="QHOLD", board_tag=BTAG)
     _net(d, "MAIN_SW_GATE") .connect(qhold.pin("3"))   # Drain
@@ -4213,39 +4261,31 @@ def build_wakeup_board(d: Design) -> None:
     res_between(d, "QHOLD_GATE", "GND",        "100k",
                 ref="RHOLD_PD",     board_tag=BTAG)
 
-    # ── GENUINE always-on wake path: NFC tap → QMAIN, no MCU alive ───
-    # In TRUE shelf (QMAIN off) every rail aft of REG_IN_MAIN is dead —
-    # including the WBA the old design expected to hear the NFC GPO.
-    # The ST25DV is the one listener needing NO supply: RF-POWERED, it
-    # pulses its open-drain GPO against the existing 330 k pull-up to
-    # BAT_PROT (DS13519 Fig. 8: "power-up by RF, no VCC, pull-up on
-    # GPO"). One Schottky ORs that pulse onto QMAIN's gate:
-    #   tap → GPO low → gate ≈ V_OL + V_f + I·R ≈ 0.7 V → V_GS ≈ −3.3 V
-    #   → QMAIN ON → 3V3 rises → WBA boots (ms) and takes the hold over
-    # via WBA_WAKE/PB4 long before the wand leaves the field (the
-    # CMAIN_HOLD 100 nF × 1 MΩ bridges ~100 ms of handover regardless).
-    # Releasing the hold drops back to shelf — Standby→Shelf without activation_unlock
-    # still works; with the gate held low the diode just blocks while
-    # GPO floats back to BAT_PROT for clean WBA PA8 edges (reverse
-    # ≤ ~5 V « 40 V V_R). The 3.3 k series R caps the CMAIN_HOLD
-    # discharge at ~1.0 mA — under the GPO's 1.5 mA DC sink abs-max.
-    # ⚠ Provisioning: the ST25DV GPO_CTRL NVM bits must enable an RF
-    # event (FIELD_CHANGE / RF_USER) so GPO activates with VCC absent; and
-    # verify GPO V_OL at 1 mA in RF-only mode at bring-up.
+    # ── TRUE-shelf wake (QMAIN off, no MCU alive): the gate-OR members
+    # that need no supply of their own are the jumpstart pads (D_JUMP_WAKE),
+    # the TMR shelf ear (D_JUMP_WAKE2 via Q_MAG_SHELF) and the fixture
+    # (Q_EXT_WAKE); the WBA then boots and takes the hold over (QHOLD2), with
+    # CMAIN_HOLD 100 nF × 1 MΩ bridging the handover. There is no NFC path.
+    # OLD: RF-powered ST25DV GPO (330 k pull-up to BAT_PROT) ORed onto QMAIN's
+    # gate through a Schottky + 3.3 k (gate ≈ 0.7 V → V_GS ≈ −3.3 V; ~1.0 mA
+    # under the GPO's 1.5 mA sink abs-max); WBA takes the hold via WBA_WAKE/PB4;
+    # GPO_CTRL NVM provisioning item.
     # ── MAGNETIC activation_unlock listener (repositioned 2026-07-30, same day as
-    # the NFC removal): U_MAG_WAKE — a DRV5032FC nanopower Hall (1.6 µA
-    # typ, omnipolar so orientation doesn't matter, open-drain) — now on
+    # the NFC removal): U_MAG_WAKE — a DRV5032AJ nanopower Hall (X2SON,
+    # omnipolar so orientation doesn't matter, open-drain) — now on
     # **3V3_AON**, NOT the always-live rail: it hears nothing in TRUE
-    # shelf and costs the shelf budget NOTHING (Shelf back to ~1 µA
-    # electronic ≈ 15 y). From STANDBY it is the second activation_unlock trigger
-    # beside the IR wand: a coded ~2 Hz ≥4.8 mT field (coil or wand
+    # shelf and costs the shelf budget NOTHING. From STANDBY it is the second
+    # activation_unlock trigger beside the IR wand: a coded ~2 Hz field
+    # ≥ 9.5 mT (B_OP max; check the wand / coil field spec covers it) (coil or wand
     # magnet — reaches through container/bore walls that block IR;
     # aluminium near-lossless, steel ~30-100× shunted) lands on WBA PC14
     # as an EXTI (≥9.5 mT since the DRV5032AJ swap); the WBA verifies the pattern in a persistence window
     # (mirror of the IR activation_unlock) and then runs the SAME deliberate activation_unlock
     # sequence. NO power-OR legs: activation_unlock is WBA-orchestrated, never a
     # hardware power-pull, and fails CLOSED (no pattern → no activation_unlock). Shelf
-    # wake is jumpstart/USB only.
+    # wake is jumpstart / TMR shelf ear / fixture (EXT_VIN) only.
+    # OLD: DRV5032FC (1.6 µA typ), ≥ 4.8 mT field; Shelf ~1 µA ≈ 15 y;
+    # shelf wake jumpstart/USB only.
     # (2026-11-21) DRV5032AJ X2SON 0.4 mm (was DRV5032FC SOT-23 1.12 mm):
     # ⚠ B_OP 9.5 mT max (FC: 4.8) — the coded wake field must double.
     hall = add_drv5032ajdmrr(d, ref="U_MAG_WAKE", board_tag=_MAG_TAG)
@@ -4256,8 +4296,9 @@ def build_wakeup_board(d: Design) -> None:
     cap_to_gnd(d, "3V3_AON", "100nF", ref="C_MAG_WAKE", board_tag=_MAG_TAG, pin=hall.pin("VCC"))
     # Open-drain node bias: 1 M to 3V3_AON keeps the WBA pin ≤3.3 V (no
     # BAT_RAW level issue). In TRUE shelf AON is down and the node floats
-    # — harmless: the shelf wake path needs only the Hall's active sink
-    # through the diode, and the WBA is unpowered anyway.
+    # — harmless: the Hall has no diode leg into the power OR (it only drives
+    # the WBA EXTI), and the WBA is unpowered anyway.
+    # OLD: the shelf wake path needs only the Hall's active sink through the diode
     res_between(d, "3V3_AON", "MAG_WAKE_N", "1M",
                 ref="RPU_MAG_WAKE", board_tag=_MAG_TAG)
     # Piezo shock wake: the launch comparator (COMP_OUT, push-pull, 3V3_AON)
@@ -4275,16 +4316,19 @@ def build_wakeup_board(d: Design) -> None:
     # ACTIVE-LOW push-pull, B_OP 0.7 mT — 7× more sensitive than the
     # activation_unlock Hall, so the through-container coil shrinks 7× and
     # through-steel becomes plausible). Its VDD abs-max is 3.6 V so it
-    # CANNOT hang on BAT_RAW: a dedicated always-on TPS7A02 (25 nA IQ,
-    # EN tied to IN) feeds TMR_VDD → listener total ≈ 45 nA — Shelf stays
-    # ~1 µA-class (~15 y). The active-low output drives the SPARE K_2
-    # legs of BOTH wake diodes (twin main+AON ORs — the mandatory
-    # two-legs rule) through the usual 3.3 k; idle-HIGH at TMR_VDD keeps
-    # the diodes blocked, and no MCU pin is involved (no back-power
+    # CANNOT hang on BAT_RAW: a dedicated always-on S-1318D33 (U_TMR_LDO,
+    # 95 nA IQ, EN tied to IN) feeds TMR_VDD → listener total ≈ 115 nA.
+    # The active-low output (through Q_MAG_SHELF and 3.3 k R_MAG_SHELF onto
+    # MAG_SHELF_K) drives one single BAS40-02L leg into EACH wake OR
+    # (D_JUMP_WAKE2 → MAIN_SW_GATE, D_AON_WAKE2 → AON_EN_GATE — the mandatory
+    # two-legs rule); idle-HIGH keeps the diodes blocked, and no MCU pin is
+    # involved (no back-power
     # path). f_SW is 1 Hz typ (±50 % over temp) → the coded shelf-wake
     # sequence is SLOW: bits ≥ ~3 s, full wake ~10-15 s — a depot
     # bulk-wake, not a tap. The WBA (once booted) IDs the wake source by
     # elimination and demands the pattern continue before holding.
+    # OLD: TPS7A02 (25 nA IQ) → listener ≈ 45 nA, Shelf ~1 µA-class (~15 y);
+    # the SPARE K_2 legs of both dual wake diodes
     tmr_ldo = add_s1318d33_a4t2u4(d, ref="U_TMR_LDO", board_tag=_MAG_TAG)   # (2026-11-22) HSNT-4 0.4 mm   # (2026-11-22) sourcing swap, availability/decisions.csv   # (2026-11-20) X2SON 0.4 mm
     _net(d, "BAT_RAW").connect(tmr_ldo.pin("IN"))
     _net(d, "BAT_RAW").connect(tmr_ldo.pin("EN"))     # always on
@@ -4320,8 +4364,13 @@ def build_wakeup_board(d: Design) -> None:
     # probe, field fallback when wand/coil/NFC gear is absent. Same latch
     # pattern as every wake source: the bridge pulls a diode leg of the
     # QMAIN gate OR, QHOLD2 latches within ms, the bridge can lift.
-    # Moisture immunity by a STIFF divider: 22 k pull-up + 10 k pad
-    # series set the wake threshold at bridge ≤ ~35 kΩ — a coin, clip or
+    # Moisture immunity by a STIFF divider: 22 k pull-up + 10 k pad series.
+    # QMAIN's source is BAT_PROT (≈ cell − 0.7 V in shelf), not BAT_RAW, so
+    # the QMAIN leg needs a lower bridge resistance than the old ≈ 35 kΩ —
+    # RE-DERIVE; the AON leg (D_AON_WAKE, Q_AON_EN sourced from BAT_RAW) keeps
+    # the higher threshold, so the WBA boots and latches QHOLD2 — check it
+    # always takes over. OLD: wake threshold at bridge ≤ ~35 kΩ (QMAIN source
+    # ≈ BAT_RAW) — a coin, clip or
     # probe wakes it; a wet/salt film (≥ ~50-100 kΩ) leaves the node high
     # and the diode reverse-biased. Unbridged the leg draws ZERO (node
     # rests at BAT_RAW → 0 V across pull-up AND diode). The 10 k at the
@@ -4416,15 +4465,15 @@ def build_wakeup_board(d: Design) -> None:
     # zero-power Shelf interrogation any more — a shelf round must be
     # woken (magnet/jumpstart, µJ) to be queried.
 
-    # ── 3V3_AON — the nanopower STANDBY domain (TPS7A02, 25 nA IQ) ────
-    # Hangs directly on BAT_RAW, UPSTREAM of the wake-gated eFuse: in
-    # Standby the eFuse + QMAIN are both OFF and only this domain lives
-    # (WBA55 + H3LIS + ST25DV VCC + TLV3691 ≈ 17 µA), so Standby
-    # drops from ~320 µA (26 d) to ~28 µA (~10 months on the 1-cell
-    # pack). The LDO's own current limit is the protection for this
-    # µA-class domain (it bypasses the eFuse by design). Sited on
-    # wakeup_board beside the WBA + Hall (two of its loads) and the rest
-    # of the wake-latch pattern; BAT_RAW reaches it over the backbone.
+    # ── 3V3_AON — the nanopower STANDBY domain (S-1318D33, 95 nA IQ) ────
+    # Hangs directly on BAT_RAW (the 3P pack): in Standby QMAIN is OFF and
+    # only this domain lives (WBA55 + MAX9064 piezo comparator + DRV5032
+    # Hall + pull-ups). The LDO's own current limit is the protection for
+    # this µA-class domain. Sited on wakeup_board beside the WBA and the
+    # rest of the wake-latch pattern; BAT_RAW reaches it over the backbone.
+    # OLD: TPS7A02 (25 nA IQ) upstream of the wake-gated eFuse; loads WBA55
+    # + H3LIS + ST25DV VCC + TLV3691 ≈ 17 µA; Standby ~320 µA (26 d) →
+    # ~28 µA (~10 months on the 1-cell pack); sited beside the WBA + Hall.
     aon = add_s1318d33_a4t2u4(d, ref="U_AON_LDO", board_tag=_ACT_TAG)   # (2026-11-22) HSNT-4 0.4 mm   # (2026-11-22) sourcing swap, availability/decisions.csv   # (2026-11-20) X2SON 0.4 mm
     _net(d, "BAT_RAW").connect(aon.pin("IN"))
     _net(d, "GND")    .connect(aon.pin("GND"))
@@ -4438,15 +4487,16 @@ def build_wakeup_board(d: Design) -> None:
     cap_to_gnd(d, "3V3_AON", "1uF", ref="C_AON_OUT", board_tag=_ACT_TAG, pin=aon.pin("OUT"))
 
     # AON-EN latch — third instance of the wake pattern: Q_AON_EN raises
-    # EN to BAT_RAW when a wake source (magnetic / jumpstart via
-    # D_AON_WAKE's shared cathode nets, since the 2026-07-30 NFC removal)
-    # or the depot-USB presence (Q_USB_WAKE2, gate on the shared USBWK divider) pulls
-    # its gate low. The WBA then HOLDS AON via PB15 → 1 k → EN (a 3V3-
-    # push-pull high; safe vs the FET's 4 V drive through the 1 k, and a
-    # DEAD PB15 leaks nothing because EN idles at 0 V in shelf). States:
-    #   shelf   = no holds, EN=0     → AON + main both off (~10 µA)
-    #   standby = WBA holds EN only  → AON on, eFuse+QMAIN off (~28 µA)
-    #   on      = + PB4/PWR_HOLD     → everything up
+    # EN to BAT_RAW when a wake source (jumpstart / TMR shelf ear via
+    # D_AON_WAKE / D_AON_WAKE2's shared cathode nets) or EXT_VIN presence
+    # (Q_USB_WAKE2, gate on the shared EXTWK_GATE divider) pulls its gate
+    # low. The WBA then HOLDS AON via PB15 → BAS40 DHOLD_AON → EN (and the
+    # MP25's PWR_HOLD via DHOLD_AON_MP25; see the WBA block). States:
+    #   shelf   = no holds, EN=0     → AON + main both off (≈ 1 µA)
+    #   standby = WBA holds EN only  → AON on, QMAIN off
+    #   on      = + WBA_WAKE (PB5) / PWR_HOLD → everything up
+    # OLD: magnetic / jumpstart wake; depot-USB presence on the USBWK divider;
+    # PB15 → 1 k → EN; shelf ~10 µA, standby (eFuse+QMAIN off) ~28 µA, on = + PB4
     q_aon = add_ssm3j372r_lf(d, ref="Q_AON_EN", board_tag=_ACT_TAG)
     _net(d, "BAT_RAW")    .connect(q_aon.pin("2"))   # Source
     _net(d, "AON_EN")     .connect(q_aon.pin("3"))   # Drain → LDO EN
@@ -4470,12 +4520,13 @@ def build_wakeup_board(d: Design) -> None:
     q_usbwk2 = add_ssm3k35ctc_l3f(d, ref="Q_USB_WAKE2", board_tag=_ACT_TAG)
     _net(d, "AON_EN_GATE").connect(q_usbwk2.pin("3"))  # Drain
     _net(d, "GND")        .connect(q_usbwk2.pin("2"))  # Source
-    _net(d, "EXTWK_GATE") .connect(q_usbwk2.pin("1"))  # Gate ← shared VBUS divider
+    _net(d, "EXTWK_GATE") .connect(q_usbwk2.pin("1"))  # Gate ← shared EXT_VIN divider (OLD: VBUS divider)
 
     # WLE5 + dedicated nano-LDO + 12-ball bypass network removed.
     # WBA55 replaces the wake orchestrator + 2.4 GHz radio role (added
-    # below by task #7); it runs directly from the 3V3 rail (no dedicated
-    # LDO needed). MP25 M33 recovery via BLE OTA — no more WLE5↔H562 strap
+    # below by task #7); it runs from 3V3_AON (U_AON_LDO, the Standby domain;
+    # OLD: "directly from the 3V3 rail, no dedicated LDO").
+    # MP25 M33 recovery via BLE OTA — no more WLE5↔H562 strap
     # resistors. The wake nets MAG_WAKE_N + IR_WAKE terminate at the WBA55
     # additions below (H3LIS_* moved to the M33 with the IR-wake change);
     # its LPUART1 now goes to the
@@ -4505,14 +4556,15 @@ def build_wakeup_board(d: Design) -> None:
     #   - LPUART1 → MP25 M33 root (firmware bootloader + console — replaces the
     #     old G0B1/CAN bridge; WBA55 has no FDCAN, but UART to the root needs
     #     no transceiver)
-    #   - I²C1 on the shared I2C2_* bus (mag / PMIC / TMP117; the MP25
+    #   - I²C1 on the shared I2C2_* bus (mag / PMIC / MCP9808; the MP25
     #     is the other master — the ST25DV left with the NFC removal)
-    #   - S1 antenna tuner (2 × PE64906 DTC, 2026-11-17): PA7 SCL, PA8 SDA,
-    #     PA9 SEN1, PC15 SEN2 (bit-banged 3-wire)
+    #   - S1 antenna tuner (2 × PE64904D DTC on 3V3): PA7 SCL, PA8 SDA,
+    #     PA9 SEN1, PB6 SEN2 (bit-banged 3-wire)
     #   - S4 transverter control (2026-11-18): PB14/PA10/PB11 ADF4351
-    #     LE/CE/MUXOUT, PA11 mixer EN, PB6 LNA EN, PB7 PA boost EN.
-    #     Spare after that: PC13 only
-    # Lives directly on the always-on 3V3 rail (no dedicated nano-LDO).
+    #     LE/CE/MUXOUT, PA11 mixer EN, PC15 LNA EN, PB7 PA switch EN.
+    # All WBA VDD pins on 3V3_AON (U_AON_LDO), the Standby domain.
+    # OLD: TMP117 on I2C1; 2 × PE64906 DTC with PC15 SEN2; PB6 LNA EN, PB7
+    # "PA boost EN", spare PC13 only; WBA directly on the always-on 3V3 rail.
     # 32 MHz HSE via MEMS resonator (survives rapid deceleration); LSE = internal LSI
     # which frees PC14/PC15 as plain spare GPIOs.
     # Mandatory: die-area underfill (Hysol FP4549) — captured on the
@@ -4641,11 +4693,10 @@ def build_wakeup_board(d: Design) -> None:
     _net(d, "WBA_UART_TX") .connect(wba.pin("PA2"))   # F11 — LPUART1_TX → MP25 M33 RX
     _net(d, "WBA_UART_RX") .connect(wba.pin("PA1"))   # E10 — LPUART1_RX ← MP25 M33 TX
 
-    # I²C1 → ST25DV. PA15=I2C1_SCL, PB3=I2C1_SDA (only SDA option in
-    # WLCSP41). The ST25DV block above keeps the legacy I2C2_SCL/SDA
-    # net names — wiring stable across the chip swap.
-    # 2026-11-15: moved PA15/PB3 → PB2/PB1 (I2C1 AF4 on UFBGA59) to free
-    # SPI1 (PB4/PB3/PA15) for the LR2021 on fin_ble.
+    # I²C1 on the shared I2C2_* bus → mag (BMM350), PMIC, temp sensor
+    # (MCP9808); the MP25 is the other master. PB2/PB1 (I2C1 AF4 on UFBGA59),
+    # leaving SPI1 (PB4/PB3/PA15) for the LR2021 on wakeup_board.
+    # OLD: I²C1 → ST25DV on PA15/PB3 (WLCSP41); the LR2021 on fin_ble.
     _net(d, "I2C2_SCL").connect(wba.pin("PB2"))   # I2C1_SCL (AF4)
     _net(d, "I2C2_SDA").connect(wba.pin("PB1"))   # I2C1_SDA (AF4)
 
@@ -4685,9 +4736,11 @@ def build_wakeup_board(d: Design) -> None:
     _net(d, "XV_LO_LE")   .connect(wba.pin("PB14"))   # ADF4351 LE
     _net(d, "XV_LO_CE")   .connect(wba.pin("PA10"))   # ADF4351 CE (100 k pull-down)
     _net(d, "XV_LO_MUX")  .connect(wba.pin("PB11"))   # ADF4351 MUXOUT (lock detect / readback) in
-    _net(d, "XV_MIX_EN")  .connect(wba.pin("PA11"))   # LTC5549 EN
+    _net(d, "XV_MIX_EN")  .connect(wba.pin("PA11"))   # LTC5552 EN (OLD: LTC5549 EN)
     _net(d, "XV_LNA_EN")  .connect(wba.pin("PC15__OSC32__OUT"))   # GRF2073W VENABLE: static enable — fine on the slow backup-domain pin
-    _net(d, "XV_PA_EN")   .connect(wba.pin("PB7"))    # → EN level shift → MCP1640B → XV_5V → GRF5126
+    # XV_PA_EN → Q_XV_PA_SW_LS → Q_XV_PA_SW P-FET switch off COMP_5V → XV_5V → GRF5126
+    # (OLD: → EN level shift → MCP1640B → XV_5V)
+    _net(d, "XV_PA_EN")   .connect(wba.pin("PB7"))
 
     # PA6/PA7 (freed by the H3LIS→M33 move) re-tasked for the optical
     # service link (2026-07-27):
@@ -4708,11 +4761,12 @@ def build_wakeup_board(d: Design) -> None:
 
     # EXTI wake inputs
     # (PA8/EXTI8 freed 2026-07-30 — the NFC GPO left with the NFC removal.)
-    # MAG_WAKE_N ← U_MAG_WAKE DRV5032FC Hall (open-drain, 1 M to 3V3_AON;
+    # MAG_WAKE_N ← U_MAG_WAKE DRV5032AJ Hall (open-drain, 1 M to 3V3_AON;
     # see the magnetic-wake block). Standby listener for the coded magnetic
     # pattern — any EXTI-capable GPIO wakes the WBA from Stop1, same
     # mechanism as the IR photodiode on EXTI12. PC14 was the freed
-    # OSC32 spare (LSE = internal LSI); PC15 is the tuner's SEN2.
+    # OSC32 spare (LSE = internal LSI); PC15 is XV_LNA_EN (the tuner's SEN2 is PB6).
+    # OLD: DRV5032FC Hall; PC15 was the tuner's SEN2
     _net(d, "MAG_WAKE_N").connect(wba.pin("PC14__OSC32__IN"))  # EXTI wake
 
     # IR_WAKE ← D_IR_WAKE photodiode cathode on radar_module (see the
@@ -4790,14 +4844,14 @@ def build_wakeup_board(d: Design) -> None:
     # gone too — see the RF-chain comment above.
 
     # Flight-rail HOLD — via a dedicated low-side FET (QHOLD2), the same
-    # pattern as the MP25's PWR_HOLD/QHOLD. The old bare 10 k from PB4 to
-    # MAIN_SW_GATE defeated TRUE shelf: with the WBA unpowered, the gate
-    # node (at BAT_PROT through the 1 MΩ pull-up) leaked into the dead
-    # PB4 — sub-µA of unpowered-pin leakage × 1 MΩ sags the gate ~1 V,
-    # enough to half-enhance QMAIN (V_th(max) −0.95 V). A FET hold has no
+    # pattern as the MP25's PWR_HOLD/QHOLD. The hold pin is WBA_WAKE = PB5.
+    # A bare resistor from the hold pin to MAIN_SW_GATE would defeat TRUE
+    # shelf: with the WBA unpowered, the gate node (at BAT_RAW through the
+    # 1 MΩ RMAIN_PU) leaks into the dead pin — sub-µA × 1 MΩ sags the gate
+    # ~1 V, enough to half-enhance QMAIN (V_th(max) −0.95 V). A FET hold has no
     # path when its driver is dead (the 100 k gate pull-down keeps it
-    # off). ⚠ FIRMWARE: hold polarity INVERTED vs the old wiring — the
-    # WBA now drives PB4 HIGH to hold power (was: low/open-drain-low).
+    # off). ⚠ FIRMWARE: the WBA drives WBA_WAKE (PB5) HIGH to hold power.
+    # OLD: hold pin PB4 (old bare 10 k from PB4); gate at BAT_PROT through the 1 MΩ
     qhold2 = add_ssm3k35ctc_l3f(d, ref="QHOLD2", board_tag=BTAG)
     _net(d, "MAIN_SW_GATE").connect(qhold2.pin("3"))   # Drain
     _net(d, "GND")         .connect(qhold2.pin("2"))   # Source
@@ -4820,12 +4874,12 @@ def build_wakeup_board(d: Design) -> None:
     # RPU_I2C3_* to 3V3 already exist on wakeup_board, so the dedicated
     # RPU_HACC_* pair is gone). Unpowered-on-dead-bus is the same
     # pattern as every 3V3 sensor in Standby. INT1 → M33 PD10 EXTI.
-    # board_tag=fin_ble_board (2026-11-17, user: activation_interface's top
-    # was too busy; was activation_interface): the H3LIS331 ±400g high-G
-    # accel keeps its locked 1.41 mm spin-axis offset, now on fin_ble's TOP
-    # face (its bottom centre is U_G0B1_FIN). Every one of its signals goes
-    # UP (I2C3 → fin_ble/wakeup/compute, INT1 → the M33), so the move takes
-    # 3 lanes out of the activation↔fin_ble gap.
+    # board_tag=activation_interface (fin_ble_board merged into it): the
+    # H3LIS331 ±400g high-G accel keeps its locked 1.41 mm spin-axis offset;
+    # the fin MCU is U_FIN_MCU (STM32U545). Every one of its signals goes UP
+    # (I2C3 → wakeup/compute, INT1 → the M33).
+    # OLD: on fin_ble_board's TOP face (its bottom centre U_G0B1_FIN); the
+    # move took 3 lanes out of the activation↔fin_ble gap.
     _HACC_TAG = "activation_interface"   # (2026-11-21) was fin_ble_board (merged)
     acc = add_h3lis331dltr(d, ref="U_HACC", board_tag=_HACC_TAG)
     _net(d, "3V3")       .connect(acc.pin("VDD_IO"))   # 1
@@ -4882,9 +4936,11 @@ def _prime_power_rails(d: Design) -> None:
     # ── absorbed flight sensors (wakeup+flight consolidation) ────────
     # The IMU/mag cluster folds onto this tile — each aft tile had only a few
     # chips left after flight control moved onto the MP25 M33. build_flight_board
-    # tags the sensors board_tag="wakeup_board"; its TCAN (activation_interface)
-    # and QPD TIAs (qpd_module) keep their own tags. Sensor INT/I2C nets that used
+    # tags the sensors board_tag="wakeup_board" (the IMUs via imu_tag on
+    # activation_interface); its CAN transceiver (U_CAN_GW, power_board) and
+    # QPD TIAs (qpd_module) keep their own tags. Sensor INT/I2C nets that used
     # to cross the wakeup↔flight gap are now local to this tile.
+    # OLD: "its TCAN (activation_interface)"
     build_flight_board(d, board_tag="wakeup_board", imu_tag="activation_interface")
 
     for name in _AUTO_GROUND_NETS:
@@ -4925,12 +4981,13 @@ _BOARD_BUILDERS = {
 # carries the flight IMU/mag sensors (the two thin aft tiles merged) AND the
 # WBA55 (back 2026-07-31 — wake/activation_unlock consolidation; core_radar dropped
 # fin_ble_board at the time), so wakeup→hub carries the WBA (~9 nets) + sensor
-# I2C/ADC/INT (~17) traffic; the fin actuators + the piezo launch cluster
-# sit one tile aft on fin_ble_board (2026-07-30 crowding split; the piezo
-# came in the 2026-07-31 stack reorder that made the tile the battery
-# ceiling) whose →hub run is the fin SYS_SPI (~5) + COMP_OUT, and whose
-# AFT side feeds the battery column (BAT_CELL*_POS from the + contact
-# lands). compute sits adjacent to its two heaviest peers — power_board
+# I2C/ADC/INT (~17) traffic; the fin actuators + fin MCU sit one tile aft on
+# activation_interface (fin_ble_board merged into it; its bottom is the
+# battery-compartment ceiling), whose →hub run carries the fin SYS_SPI (~5);
+# the piezo launch cluster sits on aft_end_board's top in the holder-floor
+# pocket. OLD: fins + piezo cluster on fin_ble_board (battery ceiling), →hub
+# run fin SYS_SPI + COMP_OUT, AFT side feeding BAT_CELL*_POS from the + contact
+# lands. compute sits adjacent to its two heaviest peers — power_board
 # (the STPMIC25 COMP_* rails) and radar_module (the RGMII bus); the adaptive
 # land densify widens the aft→hub runs across the intervening gaps as needed.
 _MASTER_SNAKE = [
@@ -4990,25 +5047,25 @@ _CONE_EXITS = _cone_exits()
 # A35/NPU = perception), so companion_compute is in EVERY config — there is no
 # more "with/without companion" hardware split. The flight IMU/mag sensors fold
 # onto wakeup_board (the two thin aft tiles merged), so there is no separate
-# flight_board tile. The fin actuators also fold onto wakeup_board (no separate
-# fins_module tile — its FINBOOST 12 V boost came along), so they are carried in
-# EVERY config: there is no unguided/guided split.
+# flight_board tile. The fin actuators ride activation_interface (no separate
+# fins_module tile; VM from COMP_5V_RAW), so they are carried in EVERY config:
+# there is no unguided/guided split.
+# OLD: fin actuators fold onto wakeup_board, their FINBOOST 12 V boost came along
 _CORE      = {"aft_end_board", "power_board",
               "activation_interface", "wakeup_board",
               "companion_compute"}
-# fin_ble_board is in EVERY config, core_radar included (2026-07-31 user
-# decision, reversing the 2026-07-30 drop: since the same-day stack reorder
-# the tile is the battery-compartment CEILING — cell + contact lands — and
-# hosts the piezo launch cluster, both core functions, so no config may
-# lose it). core_radar still flies RF-dark: it sheds only the two Yagi
-# leaves (their parent wakeup_board STAYS; no BLE session without antennas).
-# The wake/activation_unlock ladder (power_states.md) is unaffected: the WBA orchestrator +
-# every wake listener ride wakeup_board, and the IR service-link optics ride
-# radar_module — all present in core_radar.
-# (_YAGI_LEAVES removed 2026-11-14 with the Yagi tiles: the 2.4 GHz + sub-GHz
-# antennas are conformal elements in the PEEK battery compartment, fed from
-# fin_ble_board — a core tile — so there are no RF leaves to shed. "RF-dark"
-# core_radar is now a firmware / DNP decision, not a board-set one.)
+# fin_ble_board is merged into activation_interface (in _CORE), which is the
+# battery-compartment CEILING and carries the fins; the piezo launch cluster
+# is on aft_end_board (also _CORE). So every config carries them. The
+# wake/activation_unlock ladder (power_states.md) is unaffected: the WBA
+# orchestrator rides wakeup_board, the magnetic listeners activation_interface,
+# and the IR service-link optics radar_module — all present in core_radar.
+# (_YAGI_LEAVES removed 2026-11-14 with the Yagi tiles: the antennas are
+# sleeve slots fed from core tiles, so there are no RF leaves to shed. "RF-dark"
+# core_radar is a firmware / DNP decision, not a board-set one.)
+# OLD: fin_ble_board in EVERY config (2026-07-31) as the battery ceiling (cell +
+# contact lands) and piezo host; every wake listener on wakeup_board; the
+# antennas fed from fin_ble_board.
 # nfc_antenna_flex REMOVED 2026-07-30 with the whole NFC subsystem (tag +
 # antenna + wake legs) — wake channels are now magnetic / jumpstart / USB.
 # The radar forward-end: the AWR1843AOP tile (+ its USB-C / IR nose I/O). The
@@ -5027,19 +5084,21 @@ _RADAR     = {"radar_module"}
 # lighter) — was kept as the `core_1cell` opt-in until 2026-11-16, when it was
 # DROPPED (user: there will always be 3 cells). ⚠ The TLM-1520HPM's own rapid-deceleration rating is
 # NOT datasheet-confirmed (Preliminary 2016) — open Tadiran qualification item.
-# BATTERY REWORK 2026-07-30: the cells are ordered with SIDE solder tabs (no
-# end pins). Triple mode: the pack stands on the reinstated THIN
-# cell_floor_board (6L / ~0.85 mm, NO coin — briefly deleted the same day,
-# but cells directly on aft_end starved the aft LGA joint and pushed the
-# comparator off the piezo's face); its − tab lands sit inside the cell bore
-# circles, the + contacts ride the fin_ble_board ceiling (2026-07-31 stack
-# reorder), and the tile passes the potting channels through to the thin
-# aft gaps (activate boost / activate bank). The active mode is a module
+# BATTERY: Tadiran /P cells (axial pins, no tabs) in the holder on aft_end:
+# each − pin goes straight down through a floor hole into a PTH on
+# aft_end_board; each + pin is trimmed, pre-wired with a flat AWG 30 wire
+# laid in a bore-wall groove that exits through the floor into its own
+# aft_end PTH (spacer_step). The compartment ceiling is activation_interface's
+# bottom; cell_floor_board is not in any config. The active mode is a module
 # global (only "triple" since the single-cell mode was dropped 2026-11-16);
 # build_power_board (tab lands), _mark_battery_pockets (cavity), the
 # compartment depth, and _config_boards (cell_floor drop) all read it. Any
 # code that builds a config's boards/panel (config_costs, config_heights)
 # calls _set_battery_mode.
+# OLD (2026-07-30 rework): cells with SIDE solder tabs standing on a thin
+# cell_floor_board (6L / ~0.85 mm) with its − tab lands inside the cell bore
+# circles; + contacts on the fin_ble_board ceiling; the tile passed the
+# potting channels through to the thin aft gaps.
 from smash.export.spacer_step import (BATT_FLOOR_MM as _BATT_FLOOR,          # noqa: E402
                                       BATT_CELL_LENGTH_MM as _BATT_CELLS,
                                       BATT_HEADROOM_MM as _BATT_HEAD)
@@ -5076,11 +5135,12 @@ def _compartment_mm() -> float:
 # Every config is "core (guided base) + ONE seeker". The seekers are MUTUALLY
 # EXCLUSIVE — 77 GHz radar interferes with the optical seekers (qpd / camera), and
 # qpd vs camera share the optics bay — so each config carries at most one seeker;
-# there are no radar+seeker combos. fin_ble_board (fins + battery ceiling +
-# piezo launch cluster) rides in EVERY config since 2026-07-31; core_radar
-# is RF-dark and sheds only the two Yagi leaves (the WBA wake orchestrator
-# stays, on wakeup_board, so the full power_states.md ladder works in every
-# config).
+# there are no radar+seeker combos. activation_interface (fins + battery
+# ceiling) and aft_end_board (piezo launch cluster) ride in EVERY config;
+# core_radar is RF-dark by firmware/DNP (the WBA wake orchestrator stays, on
+# wakeup_board, so the full power_states.md ladder works in every config).
+# OLD: fin_ble_board (fins + battery ceiling + piezo) in every config;
+# core_radar sheds the two Yagi leaves.
 CONFIGS: dict[str, set[str]] = {
     "core_radar":   _CORE | _RADAR,   # RF-dark = firmware/DNP (no RF leaves since 2026-11-14)
     "core_qpd":     _CORE | {"qpd_module"},
@@ -5099,7 +5159,9 @@ CONFIGS: dict[str, set[str]] = {
 _SPACERS_ARE_PCBS = False
 
 # ── STEP export of chip-bearing PCBs (via kicad-cli) ────────────────────
-# Spacers get true 4 mm bodies from cadquery (write_all_spacer_steps); the
+# Spacers get per-gap bodies from cadquery (write_all_spacer_steps; thickness
+# sized per gap by spacer_sizing, min SPACER_MIN_THICKNESS_MM 3.0 mm, battery
+# gaps fixed by the cell length). (OLD: true 4 mm bodies.) The
 # chip-bearing panels/configs get their 3D bodies from KiCad itself. The
 # CLI is resolved once and cached; if it's missing (e.g. CI without KiCad)
 # STEP export is skipped and the rest of the generation proceeds. Set
@@ -6060,10 +6122,12 @@ def _mark_preplace_keepouts(d: Design, boards: dict) -> None:
     from smash.state.board_geometry import Keepout
     # (2026-11-18) USB-C is vertical at the USB nose's centre — no rim keepout.
 
-    # 3. Battery-bracket tuck (triple mode): the compartment's two bracket
-    #    faces — fin_ble's BOTTOM (the ceiling) and cell_floor's TOP — must
-    #    keep their parts INSIDE the cell bore (the 2026-07-31 rule: parts
-    #    tuck into the ~1 mm headroom over the cell tops). Un-enforced, the
+    # 3. Battery-bracket tuck (triple mode): the compartment's bracket
+    #    faces — activation_interface's BOTTOM (the ceiling; handled below)
+    #    and cell_floor's TOP (cell_floor_board is in no config now) — must
+    #    keep their parts INSIDE the cell bore (parts tuck into the
+    #    BATT_HEADROOM_MM 0.4 mm headroom over the cell tops).
+    #    OLD: fin_ble's BOTTOM was the ceiling; ~1 mm headroom. Un-enforced, the
     #    packer scatters them into the perimeter land ring and
     #    _mark_battery_chip_clearance then "heals" them into a huge scalloped
     #    pocket blob cut through EVERY battery spacer (the artifact caught on
@@ -6090,14 +6154,15 @@ def _mark_preplace_keepouts(d: Design, boards: dict) -> None:
                 rects.append((run_start * STEP, gj * STEP,
                               gi * STEP, (gj + 1) * STEP))
                 run_start = None
-    # fin_ble's bottom: since the 2026-11-14 headroom it is FREE inside
-    # the holder's edge ring (r < 15.8) — only the ring band is blocked.
+    # activation_interface's bottom (the ceiling): FREE inside the holder's
+    # edge ring (r < 15.8) — only the ring band is blocked. (OLD: fin_ble's bottom)
     import math as _m
     from smash.export.spacer_step import (BATT_TOP_RING_R_IN_MM,
                                           BATT_PART_CLEARANCE_MM)
     ring_rects = _ring_band_rects(BATT_TOP_RING_R_IN_MM - BATT_PART_CLEARANCE_MM)
     # (2026-11-20) no tabs any more (Tadiran /P cells wired to aft_end); the
-    # board sits over the 1 mm headroom (cell + pin → wire joints).
+    # board sits over the 0.4 mm headroom (flat AWG 30 + joint over the trimmed
+    # + pin, BATT_HEADROOM_MM). (OLD: 1 mm headroom, cell + pin → wire joints)
     # (2026-11-20, user) TALL ZONE: the locked 2.8 mm boost inductors on
     # power_board's top get a matching PLAIN keepout on companion_compute's
     # BOTTOM (same stack frame), so no part stacks over them — the gap is then
@@ -6116,10 +6181,16 @@ def _mark_preplace_keepouts(d: Design, boards: dict) -> None:
                 polygon=[(x - h, y - h), (x + h, y - h), (x + h, y + h), (x - h, y + h)],
                 layers=("B.Cu",), scope="component", tag="tall_zone",
                 note=f"over {_ref} (power_board top, 2.8 mm)"))
-    # (2026-11-20, user) …revised: LOW parts (≤ 0.8 mm, face_split) may use it,
-    # outside the holder's edge-ring band and clear of the cells' + pin joints
-    # and their AWG 28 wires to the potting channel (plain keepouts; the
-    # packer only knows axis-aligned rects → the corridors are 1 mm squares).
+    # (2026-11-20, user) …revised: parts may use the ceiling outside the
+    # holder's edge-ring band and clear of the cells' + pin joints (plain
+    # keepouts; the packer only knows axis-aligned rects → 1 mm squares). The
+    # placer gets NO height limit here: with the 0.4 mm headroom only parts
+    # ≤ 0.2 mm fit outside the lobe pockets (≤ 1.5 mm inside them), and only
+    # the post-placement battery-headroom check flags violations. The
+    # "cell_wire" corridors below still model the old wire run to the potting
+    # channel; the AWG 30 wires now ride bore-wall grooves.
+    # OLD: LOW parts (≤ 0.8 mm, face_split) may use it, clear of the + pin
+    # joints and their AWG 28 wires to the potting channel
     fb = boards.get("activation_interface")   # the ceiling since 2026-11-15
     if fb is not None and getattr(fb, "geometry", None) is not None:
         def _sq(x, y, h, tag, note):
@@ -6408,7 +6479,9 @@ def _apply_battery_bore(boards: dict, bore) -> None:
             b.geometry.holes = kept
 
 
-_PIEZO_DISC_R_MM = 5.0      # Ø10 PI Ceramic PIC181 disc (SMD on fin_ble top)
+# Ø10 PI Ceramic PIC181 disc (SMD on aft_end_board's top, in the holder-floor pocket)
+# OLD: SMD on fin_ble top
+_PIEZO_DISC_R_MM = 5.0
 
 
 # ── aft bench-array silkscreen groups ────────────────────────────────────
@@ -6438,10 +6511,14 @@ _AFT_SILK_GROUPS_ALL = [
     ("HALL",          ["TP_FIN_HALL", "TP_HALL_VIN"]),
     ("I2C",           ["TP_I2C_SDA", "TP_I2C_SCL"]),
     ("JUMPSTART",     ["TP_JUMP_WAKE", "TP_JUMP_GND"]),
-    ("PROGRAM_MP25",  ["TP_VDD", "TP_SWDIO", "TP_NRST", "TP_SWCLK",
-                       "TP_MP25_GND1", "TP_SWO", "TP_MP25_GND2", "TP_BOOT0"]),
+    # TC2030 order mirrored so BOOT0 (3.3 k pull-up) sits between VDD and the
+    # GPIO group's TP_GPIO_0 (hi-Z at reset): no ground pad next to it.
+    # GND2 lands next to the JUMPSTART group's GND.
+    ("PROGRAM_MP25",  ["TP_MP25_GND2", "TP_SWO", "TP_MP25_GND1", "TP_SWCLK",
+                       "TP_NRST", "TP_SWDIO", "TP_VDD", "TP_BOOT0"]),
     ("GPIO",          ["TP_GPIO_0", "TP_GPIO_1", "TP_GPIO_2", "TP_GPIO_3"]),
-    # (2026-11-21, user) dev board: console + SWD for the WBA55 and the G0B1
+    # (2026-11-21, user) dev board: console + SWD for the WBA55 and the STM32U545 fin MCU
+    # (OLD: and the G0B1)
     ("CONSOLE",       ["TP_CONS_TX", "TP_CONS_RX"]),
     ("PROGRAM_WBA",   ["TP_WBA_SWDIO", "TP_WBA_SWCLK", "TP_WBA_NRST"]),
     ("PROGRAM_FIN",   ["TP_FIN_SWDIO", "TP_FIN_SWCLK", "TP_FIN_NRST"]),
@@ -6469,8 +6546,7 @@ _PIEZO_POCKET_REFS = ("P_PIEZO", "R_PIEZO_BLEED", "R_COMP_SER", "R_COMP_DIV",
                       "R_PZ_TX", "C_PZ_TX",      # vibration-beacon coupling (2026-11-18)
                       "L_HEALTH_COIL",            # embedded coil (copper only)
                       # (2026-11-25, user) crown ESD protection in the same pocket
-                      *(f"U_ESD_AFT{k}" for k in range(1, 8)), "D_CAN_TVS",
-                      *(f"D_ACT_COL{c}_TVS" for c in range(4)))
+                      *(f"U_ESD_AFT{k}" for k in range(1, 8)), "D_CAN_TVS")
 
 
 def _place_health_coil(d, boards: dict) -> None:
@@ -6629,7 +6705,8 @@ def _mark_gap_hardware_silk(panel, boards: dict, fold_M: dict) -> None:
             elif kind == "battery_holder":
                 # cell cavity outline: the holder's end face bears on the
                 # board everywhere OUTSIDE it (E top: cell tabs only inside);
-                # on the upper board (fin_ble bottom) the crescent POCKETS are
+                # on the upper board (activation_interface bottom; OLD: fin_ble
+                # bottom) the crescent POCKETS are
                 # the only part space (≤ pocket depth − 0.2 mm tall).
                 # lower board (aft_end top): the holder's CLOSED FLOOR bears
                 # everywhere except its piezo pocket (2026-11-15).
@@ -7251,7 +7328,7 @@ def main() -> int:
     # two SPI-NAND dies; its G0B1+TCAN CAN node is retired with the tile.
     build_power_board(d)
     build_wakeup_board(d)   # also folds in the IMU/mag (build_flight_board, board_tag="wakeup_board")
-    build_fins_module(d)    # fin actuators — on fin_ble_board (2026-07-30 crowding split off wakeup)
+    build_fins_module(d)    # fin actuators — on activation_interface (OLD: on fin_ble_board)
 
     # Build the panel first: the fold optimiser picks the snake order and
     # materialises one spacer Board per gap, so the spacer chips can only

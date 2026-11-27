@@ -1210,6 +1210,27 @@ def add_capacitor_tdk_c2012x7r1h225k125ac(design, ref: str, *, value: str = "2.2
     return design.add_chip(ref=ref, **fields)
 
 
+def add_capacitor_tdk_c2012x7r1h475k125ac(design, ref: str, *, value: str = "4.7uF", **overrides) -> Chip:
+    """TDK C2012X7R1H475K125AC — 4.7 µF 50 V X7R 0805, 1.25 mm. TPS61175
+    cutter-boost output (≤ 15.9 V): three in parallel keep ≥ 4.7 µF under DC
+    bias (SLVS892F §7.3). Second source Murata GRM21BC71H475KE11L (X7S, same
+    0805 1.25 mm; availability/bom_alternates). KiCad stock 0805 land."""
+    pn = "C2012X7R1H475K125AC"
+    fp = _stock_smd_2pad(name="Capacitor_SMD:C_0805_2012Metric", size_mm=(2.0, 1.25),
+                         height_mm=1.25, pad_size=(1.15, 1.45), pad_pitch_mm=1.95,
+                         package_class="0805")
+    fields = dict(
+        manf="TDK", manf_pn=pn, canonical_id=canonical_id(pn), name=pn, value=value,
+        description="TDK 0805 X7R 4.7 µF 50 V, 1.25 mm", package="0805", dielectric="X7R",
+        size_mm=(2.0, 1.25), height_mm=1.25, capacitance_f=parse_capacitance_f(value),
+        voltage_rating_v=50.0, temp_range_c=(-55, 125), weight_g=weight_g_for_passive("0805"),
+        standards=["RoHS", "Pb-Free"], pins=_two_pin(), footprint=fp,
+        note="50 V X7R on the ≤ 15.9 V cutter rail; three in parallel for ≥ 4.7 µF effective.",
+    )
+    fields.update(overrides)
+    return design.add_chip(ref=ref, **fields)
+
+
 def add_capacitor_grm31cc72a475ke11l(design, ref: str, *, value: str = "4.7uF", **overrides) -> Chip:
     """Murata GRM31CC72A475KE11L — 4.7 µF 100 V X7R 1206, 1.6 ±0.2 mm (height
     modelled at the 1.8 mm max). TPS61175 output on the 33 V rail: three of
