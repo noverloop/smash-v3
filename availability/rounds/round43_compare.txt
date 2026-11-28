@@ -1,0 +1,11 @@
+line                 MPN                          |     MOUSER st lt price coo     |            FARNELL             |            DIGIKEY             | life
+D_CAN_TVS+1 R43      PESD2CANFD24U-QBZ            |       0   67w    0.49 China     |       0 54.0w    0.60 China     |       0   30w    0.41 China     | 
+D_CAN_TVS alt R43    PESD2CANFD24V-TR             |     213   53w    0.53 Malaysia  |       0 54.0w    0.65 Hong Kong |       0   30w    0.44 Malaysia  | 
+D_CAN_TVS alt2 R43   ESDCAN24-2BLY                |  223330   40w    0.45 China/Fra |   70565 42.0w    0.55 Malaysia  |  285985   40w    0.51 France    | 
+D_CAN_TVS alt3 R43   ESD2CAN24WDXARQ1             |       0   26w    0.72 China     |                        - |    3000   26w    0.81 China     | 
+D_CAN_TVS alt4 R43   ESDCAN24HXYFHT116            |     211   28w    0.92 Korea, Re |    3384 52.0w    1.05 South Kor |       0   28w    0.94 South Kor | 
+C_ANT_S1_SHUNT R43   GJM1555C1H2R0BB01D           |   89854   53w    0.09 Singapore |   19325 17.0w    0.06 Singapore |  191302   17w    0.10 Singapore | 
+C_ANT_S1_DCBLK R43   GJM1555C1H2R7BB01D           |  145110   53w    0.11 Singapore |    8553 17.0w    0.06 Singapore |  126683   17w    0.12 Singapore | 
+C_ANT_S4_MATCH R43   GJM1555C1HR90BB01D           |   20323   53w    0.09 Singapore |      36 16.0w    0.05 Japan     |    6674   17w    0.10 Singapore | 
+
+Digi-Key rows not in the upload:

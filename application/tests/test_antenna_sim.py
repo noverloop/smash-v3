@@ -111,11 +111,12 @@ def test_model_json_round_trip():
 def test_feed_castellations_cover_the_drawn_slots():
     """C2 (S1 + S3) won the slot study; S4 = the 4.6-5.0 GHz transverter slot
     retuned 2026-11-18 (sim C2_P_S4_p17_sc90_f20_w2), feed 3.0 mm 2026-11-21
-    (C2_P_S4_p27_fd30, 0.868 mm boards); feed angles = the CPW
-    strip centres the sim used."""
+    (C2_P_S4_p27_fd30, 0.868 mm boards); S1 ×0.90 shorter with the copper
+    alignment / heat rib at 0° (C2_P_S1_p37_rib000_x090); feed angles = the
+    CPW strip centres the sim used."""
     from smash.parts.antenna_slots import SLOTS
     assert set(ANTENNA_FEED_ANGLES_DEG) == {"ANT_HF_S1", "ANT_HF_S4"}
-    m = cases.option_model("C2", feed="castellation", skin="local", S1_scale=0.95,
+    m = cases.option_model("C2", feed="castellation", skin="local", S1_scale=0.855,
                            S1_angle=110, S3_dir=-1, S3_gap="wakeup_board", S3_feed=5,
                            S3_scale=0.905, S4_f=4.4, S4_gap="activation_interface", S4_angle=143,
                            S4_scale=0.9, S4_width=2.0, S4_feed=3.5,
@@ -301,3 +302,16 @@ def test_sleeve_lanes_parsed_onto_the_cylinder(tmp_path):
     assert abs((lanes[0].a0 + lanes[0].a1) / 2) < 1e-6
     assert (lanes[0].z0, lanes[0].z1) == (20.0, 40.0)
 
+
+
+def test_product_model_carries_the_copper_rib():
+    """The grounded copper alignment / heat rib (cavities.ALIGN_NOTCH_ANGLE_DEG)
+    is part of every C / C2 model unless switched off."""
+    from smash.layout import cavities as CAV
+    rib = [s for s in cases.option_model("C2").sectors if s.name.startswith("align_rib")]
+    assert len(rib) == 1 and rib[0].material == "pec"
+    mid = 0.5 * (rib[0].a0 + rib[0].a1)
+    assert abs(((mid - CAV.ALIGN_NOTCH_ANGLE_DEG + 180) % 360) - 180) < 1e-6
+    assert rib[0].r_out == pytest.approx(g.SLEEVE_R_OUT_MM)
+    assert not any(s.name.startswith("align_rib")
+                   for s in cases.option_model("C2", align_rib_deg=None).sectors)

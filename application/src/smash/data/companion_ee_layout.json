@@ -35,11 +35,12 @@
    "face": "top"
   },
   "U_NAND_B": {
+   "_moved": "2026-11-28: heat sourcing — the NAND is now the AAT T-PBGA-24 6×8 (was the WSON 8×6): rotated 90° and moved from (3.2745, -8.5995) so its 1.05 mm BGA courtyard clears U_DDR and U_MPU.",
    "pos": [
-    3.2745,
-    -8.5995
+    3.3745,
+    -9.35
    ],
-   "rot": 0.0,
+   "rot": 90.0,
    "face": "top"
   },
   "U_NAND_A": {

@@ -1,0 +1,133 @@
+{
+  "_meta": {
+    "manf_pn": "MX25V8035FM1Q",
+    "datasheet": "Macronix MX25V8035F PM2209 Rev 1.5 (2023-11-22)",
+    "datasheet_section": "§3 Pin Configurations (8-land WSON 6x5), §4 Pin Description, §16 Ordering, §18-4 WSON 6x5 outline",
+    "package": "8-SOP 150 mil (MS-012), 1.27 mm pitch",
+    "verified_by": "library check 2026-11-24",
+    "verified_from_pdf": "https://www.macronix.com/Lists/Datasheet/Attachments/8979/MX25V8035F,%202.5V,%208Mb,%20v1.5.pdf",
+    "notes": "ZN = 8-WSON 6x5, I = -40..85 C. RESET# option removed (rev 0.04): pin 7 is HOLD#/SIO3 only. VCC 2.3-3.6 V. [height] 0.8 mm max: DS §18-4 WSON 6x5 table: A max 0.80. [temp] DS Table 15 Absolute Maximum Ratings: ambient operating (Industrial) −40…85 °C; Ordering MX25V8035FZNI | MX25V8035FM1Q: 8-SOP 150 mil, TA −40…125 °C, no exposed pad (heat sourcing 2026-11-28 (availability/decisions.csv)); pins copied from MX25V8035FZNI.",
+    "height_max_mm": 0.8,
+    "operating_temp_c": [
+      -40,
+      125
+    ],
+    "abs_max_checked": "2026-11-26 from MX25V8035FZNI/MX25V8035F_v1.5.pdf (PM2209 Rev 1.5)",
+    "abs_max_notes": "Table 15 note 3: all pins may overshoot to VCC+1.0 V / −1.0 V for up to 20 ns. No rating for EP."
+  },
+  "pins": [
+    {
+      "num": "1",
+      "name": "CS#",
+      "type": "input",
+      "aliases": [
+        "CE#"
+      ],
+      "note": "chip select, active low",
+      "max_over": {
+        "pin": "VCC",
+        "v": 0.5
+      },
+      "abs_max_ref": "MX25V8035F_v1.5.pdf p.64 §12 Table 15 applied input/output voltage −0.5…VCC+0.5 V"
+    },
+    {
+      "num": "2",
+      "name": "SO/SIO1",
+      "type": "io",
+      "aliases": [
+        "SO",
+        "SIO1"
+      ],
+      "max_over": {
+        "pin": "VCC",
+        "v": 0.5
+      },
+      "abs_max_ref": "MX25V8035F_v1.5.pdf p.64 §12 Table 15 applied input/output voltage −0.5…VCC+0.5 V"
+    },
+    {
+      "num": "3",
+      "name": "WP#/SIO2",
+      "type": "io",
+      "aliases": [
+        "WP#",
+        "SIO2"
+      ],
+      "note": "internal pull-up only while the pin is physically unconnected; disabled once wired, so drive or pull it if connected; [connect] DS §4 Pin Description note: internal pull-up active only while WP#/SIO2 is physically unconnected",
+      "unused": "open",
+      "max_over": {
+        "pin": "VCC",
+        "v": 0.5
+      },
+      "abs_max_ref": "MX25V8035F_v1.5.pdf p.64 §12 Table 15 applied input/output voltage −0.5…VCC+0.5 V"
+    },
+    {
+      "num": "4",
+      "name": "GND",
+      "type": "ground",
+      "aliases": [
+        "VSS"
+      ],
+      "connect": "gnd",
+      "note": "[connect] DS §4 Pin Description: GND"
+    },
+    {
+      "num": "5",
+      "name": "SI/SIO0",
+      "type": "io",
+      "aliases": [
+        "SI",
+        "SIO0"
+      ],
+      "max_over": {
+        "pin": "VCC",
+        "v": 0.5
+      },
+      "abs_max_ref": "MX25V8035F_v1.5.pdf p.64 §12 Table 15 applied input/output voltage −0.5…VCC+0.5 V"
+    },
+    {
+      "num": "6",
+      "name": "SCLK",
+      "type": "input",
+      "aliases": [
+        "SCK"
+      ],
+      "max_over": {
+        "pin": "VCC",
+        "v": 0.5
+      },
+      "abs_max_ref": "MX25V8035F_v1.5.pdf p.64 §12 Table 15 applied input/output voltage −0.5…VCC+0.5 V"
+    },
+    {
+      "num": "7",
+      "name": "HOLD#/SIO3",
+      "type": "io",
+      "aliases": [
+        "HOLD#",
+        "SIO3"
+      ],
+      "note": "same pull-up rule as WP#; no RESET# function on this part; [connect] DS §4 Pin Description note: internal pull-up active only while HOLD#/SIO3 is physically unconnected",
+      "unused": "open",
+      "max_over": {
+        "pin": "VCC",
+        "v": 0.5
+      },
+      "abs_max_ref": "MX25V8035F_v1.5.pdf p.64 §12 Table 15 applied input/output voltage −0.5…VCC+0.5 V"
+    },
+    {
+      "num": "8",
+      "name": "VCC",
+      "type": "power",
+      "aliases": [
+        "VDD"
+      ],
+      "voltage_range_v": [
+        2.3,
+        3.6
+      ],
+      "connect": "supply",
+      "note": "[connect] DS §4 Pin Description: VCC power supply",
+      "max_v": 4.0,
+      "abs_max_ref": "MX25V8035F_v1.5.pdf p.64 §12 Table 15 VCC to ground −0.5…4.0 V"
+    }
+  ]
+}

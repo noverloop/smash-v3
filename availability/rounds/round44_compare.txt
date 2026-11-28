@@ -1,0 +1,6 @@
+line                 MPN                          |     MOUSER st lt price coo     |            FARNELL             |            DIGIKEY             | life
+D_CAN_TVS+1 R44      ESDCAN24YXAFHTRB             |    2836   17w    1.07 Japan     |     100 22.0w    1.01 Thailand  |    2950   17w    0.00 Japan     | 
+D_CAN_TVS alt R44    ESDCAN24YPAFHTRB             |    2790   17w    0.95 Japan     |     100 22.0w    0.84 Thailand  |    2380   17w    0.00 Japan     | 
+D_CAN_TVS alt2 R44   ESDCAN27YXAFHTRB             |    2875   17w    1.07 Japan     |     100 22.0w    1.01 Thailand  |    2990   17w    0.00 Japan     | 
+
+Digi-Key rows not in the upload:

@@ -95,6 +95,154 @@ def add_mx25v8035fzni(design, ref: str, **overrides) -> Chip:
     return add_sst26vf080a(design, ref, **ov)
 
 
+def add_mx25v8035fm1q(design, ref: str, **overrides) -> Chip:
+    """Macronix MX25V8035FM1Q — the MX25V8035F die in the 8-SOP 150 mil
+    package, TA −40…+125 °C (MX25V8035F DS v1.5 ordering table; on TI's
+    xWR1843 tested-flash list, SPRACH9G). Heat sourcing rounds 36-37
+    (availability/decisions.csv): the WSON 6×5 codes stop at 85 °C or are not
+    stocked; Farnell + Digi-Key stocked, Taiwan. Same SPI-NOR pin map as the
+    WSON (1 CS#, 2 SO/SIO1, 3 WP#/SIO2, 4 GND, 5 SI/SIO0, 6 SCLK,
+    7 HOLD#/SIO3, 8 VCC), no exposed pad; pin NAMES kept from the
+    SST26VF080A-based WSON part for its callers. Land: IPC SOIC127P600X175-8N
+    (vendored with the M24C01-RMN6TP). 3D model: not vendored — pull the
+    Macronix one.
+    OLD: MX25V8035FZNI (WSON-8 6×5, TA −40…+85 °C)."""
+    from smash.parts.devboard import _sam
+    pins = [Pin(num="1", name="CE#", aliases=["CS#"], type="input"),
+            Pin(num="2", name="SO/SIO1", type="io"),
+            Pin(num="3", name="WP#/SIO2", type="io"),
+            Pin(num="4", name="VSS", aliases=["GND"], type="ground"),
+            Pin(num="5", name="SI/SIO0", type="io"),
+            Pin(num="6", name="SCK", aliases=["SCLK"], type="input"),
+            Pin(num="7", name="RESET#/HOLD#/SIO3", aliases=["HOLD#/SIO3"], type="io"),
+            Pin(num="8", name="VDD", aliases=["VCC"], type="power")]
+    c = _sam(design, ref, pn="MX25V8035FM1Q", part_dir="M24C01-RMN6TP",
+             mod="SOIC127P600X175-8N.kicad_mod", package="SOP-8 150 mil",
+             height_mm=1.75, size_mm=(4.9, 6.0), manf="Macronix",
+             description="8 Mb serial NOR flash, quad SPI, 2.3-3.6 V, SOP-8 150 mil, −40…125 °C",
+             pins=pins, temp_range_c=(-40, 125),
+             datasheet="application/src/smash/parts/sources/MX25V8035FZNI/MX25V8035F_v1.5.pdf",
+             note="Heat sourcing 2026-11-28 (availability/decisions.csv); IPC SOIC-8 land.",
+             **overrides)
+    c.footprint.model_3d_path = None      # not faked: the M24C01 STEP is another part
+    return c
+
+
+def add_is25lp080d_jkle(design, ref: str, **overrides) -> Chip:
+    """ISSI IS25LP080D-JKLE — 8 Mb QSPI NOR, 2.3-3.6 V, 8-contact WSON 6×5
+    (K), TA −40…+105 °C (E), standard option J (QE = 0 from the factory).
+    DS IS25LP080D/IS25WP080D Rev. B13 (2021-06-22): body 6.0 × 5.0 × 0.80 max,
+    EP 3.4 × 4.0, b 0.40, L 0.60, e 1.27 (§10.6, EP to GND or floating) — the
+    same WSON land as the SST26VF080A / MX25V8035FZNI. Pin map 1 CE#, 2 SO/IO1,
+    3 WP#/IO2, 4 GND, 5 SI/IO0, 6 SCK, 7 HOLD# or RESET# (function register,
+    HOLD# by default)/IO3, 8 VCC; pin NAMES kept from the SST26VF080A WSON part
+    for its callers. AWR1843 boot: SFDP (JESD216), QER 010b = QE is status
+    register bit 6, non-volatile (as the MX25V8035F); BP0-3 = 0 from the
+    factory. JEDEC ID 9Dh 60h 14h.
+    Round 41: Digi-Key 889 (Taiwan) + Mouser 32 (Taiwan/China: order Taiwan
+    lots)."""
+    from smash.parts.flash import add_sst26vf080a
+    ov = _renumber("SST26VF080A-104I/MF", "IS25LP080D-JKLE", manf="ISSI",
+                   note="heat sourcing round 41 (availability/decisions.csv): −40…105 °C in the routed WSON 6×5 land",
+                   description="8 Mb serial NOR flash, quad SPI, 2.3-3.6 V, WSON-8 6×5, −40…105 °C",
+                   temp_range_c=(-40, 105), height_mm=0.8,
+                   datasheet="application/src/smash/parts/sources/IS25LP080D-JKLE/is25lp080d.pdf")
+    ov.update(overrides)
+    return add_sst26vf080a(design, ref, **ov)
+
+
+# ── heat sourcing 2026-11-28 (rounds 36-39): ≥ 105 °C grades ────────────
+
+_HEAT = "heat sourcing 2026-11-28 (availability/decisions.csv)"
+
+
+def add_dsc1001cl1_027_0000(design, ref: str, **overrides) -> Chip:
+    """Microchip DSC1001CL1-027.0000T — DSC1001 27 MHz ±50 ppm, temperature
+    code L = −40…+105 °C (DS20005529B product ID), same CDFN 3.2×2.5 land.
+    OLD: DSC1001CI1-027.0000 (I = −40…+85 °C)."""
+    from smash.parts.oscillators import add_dsc1001ci5_027_0000
+    ov = _renumber("DSC1001CI5-027.0000", "DSC1001CL1-027.0000T", note=_HEAT,
+                   description="27 MHz MEMS oscillator, ±50 ppm, V_DD=1.7..3.6 V, −40…105 °C, CDFN 3.2×2.5 mm 4-pad",
+                   temp_range_c=(-40, 105))
+    ov.update(overrides)
+    return add_dsc1001ci5_027_0000(design, ref, **ov)
+
+
+def add_dsc1001cl5_032_0000(design, ref: str, **overrides) -> Chip:
+    """Microchip DSC1001CL5-032.0000T — DSC1001 32 MHz ±10 ppm, L = −40…+105 °C,
+    same CDFN 3.2×2.5 land. OLD: DSC1001CI5-032.0000T (−40…+85 °C)."""
+    from smash.parts.oscillators import add_dsc1001ci5_032_0000
+    ov = _renumber("DSC1001CI5-032.0000T", "DSC1001CL5-032.0000T", note=_HEAT,
+                   description="32 MHz MEMS oscillator, ±10 ppm, V_DD=1.7..3.6 V, −40…105 °C, CDFN 3.2×2.5 mm 4-pad",
+                   temp_range_c=(-40, 105))
+    ov.update(overrides)
+    return add_dsc1001ci5_032_0000(design, ref, **ov)
+
+
+def _dsc1001_d_footprint() -> "Footprint":
+    """Microchip CDFN 2.5 × 2.0 mm 4-lead (drawing CDFN2520-4LD-PL-1,
+    DS20005529B p.17) recommended land: pads 0.85 × 0.65 (x × y), 0.70 gap
+    in x → centres ±0.775, 1.65 pitch in y → ±0.825. Portrait body 2.0 (x)
+    × 2.5 (y) × 0.85. Pin 1 (STANDBY#) top-left, counter-clockwise (smash
+    y-up, as the DSC1001 C footprint). No vendored 3D model."""
+    from smash.state import Footprint, Pad
+    pads = [Pad(num="1", position_mm=(-0.775, 0.825), size_mm=(0.85, 0.65), shape="rect"),
+            Pad(num="2", position_mm=(-0.775, -0.825), size_mm=(0.85, 0.65), shape="rect"),
+            Pad(num="3", position_mm=(0.775, -0.825), size_mm=(0.85, 0.65), shape="rect"),
+            Pad(num="4", position_mm=(0.775, 0.825), size_mm=(0.85, 0.65), shape="rect")]
+    return Footprint(
+        name="MCHP_CDFN2520-4LD", package_class="CDFN-4 (2.5×2.0)", pads=pads,
+        body_outline=[(-1.0, -1.25), (1.0, -1.25), (1.0, 1.25), (-1.0, 1.25)],
+        courtyard=[(-1.45, -1.5), (1.45, -1.5), (1.45, 1.5), (-1.45, 1.5)],
+        size_mm=(2.0, 2.5), height_mm=0.85, model_3d_path=None, source="datasheet")
+
+
+def add_dsc1001dl2_040_0000(design, ref: str, **overrides) -> Chip:
+    """Microchip DSC1001DL2-040.0000T — DSC1001 40 MHz ±25 ppm, package D =
+    CDFN 2.5 × 2.0, temperature L = −40…+105 °C, 1.7–3.6 V. Pins as the
+    DSC1001 family (1 STANDBY#, 2 GND, 3 OUT, 4 VDD); pin 1 tied high = run,
+    as for the SiT1602 'E' (OE) it replaces. Rounds 37: Mouser 12 wk,
+    Thailand; alternate SiT8918BA-18-18E-40.000000 (SiTime 2520 land — not
+    footprint-identical, sourcing only).
+    OLD: SIT1602BI-12-18E-40.000000 (−40…+85 °C, SiTime 2520 land)."""
+    from smash.parts.oscillators import add_dsc1001ci5_040_0000
+    ov = _renumber("DSC1001CI5-040.0000", "DSC1001DL2-040.0000T", note=_HEAT,
+                   description="40 MHz MEMS oscillator, ±25 ppm, V_DD=1.7..3.6 V, −40…105 °C, CDFN 2.5×2.0 mm",
+                   package="CDFN-4 (2.5×2.0×0.85)", size_mm=(2.0, 2.5), height_mm=0.85,
+                   temp_range_c=(-40, 105), footprint=_dsc1001_d_footprint())
+    ov.update(overrides)
+    return add_dsc1001ci5_040_0000(design, ref, **ov)
+
+
+def add_sit1630ae_h6_dcc_32_768g(design, ref: str, **overrides) -> Chip:
+    """SiTime SIT1630AE-H6-DCC-32.768G — 32.768 kHz MEMS XO, E = −40…+105 °C,
+    ±150 ppm over temperature, 1.0 µA typ, the SiT1533's 2.0 × 1.2 × 0.55 mm
+    2012 body and pin map (1 NC, 2 GND, 3 CLK_OUT, 4 VDD). Land + STEP: the
+    SiT1533's (same SiTime 2012 package). Round 36: stocked at Mouser /
+    Farnell / Digi-Key, Malaysia. RTC drift ≈ 13 s/day worst case — the MP25
+    re-syncs its RTC from the host / GNSS time.
+    OLD: SIT1533AI-H4-DCC-32.768E (−40…+85 °C, ±100 ppm)."""
+    from smash.parts.oscillators import add_sit1533ai_h4_dcc_32_768e
+    ov = _renumber("SIT1533AI-H4-DCC-32.768E", "SIT1630AE-H6-DCC-32.768G", note=_HEAT,
+                   description="32.768 kHz MEMS oscillator, LVCMOS, 1.5–3.63 V, −40…105 °C, 2.0×1.2×0.55 mm",
+                   temp_range_c=(-40, 105))
+    ov["value"] = "32.768kHz"
+    ov.update(overrides)
+    return add_sit1533ai_h4_dcc_32_768e(design, ref, **ov)
+
+
+def add_vsmb1940itx01(design, ref: str, **overrides) -> Chip:
+    """Vishay VSMB1940ITX01 — the VSMB1940 940 nm emitter in the extended
+    grade: Tamb −40…+105 °C, Tj 110 °C (DS 84258 Rev 1.2), same package
+    drawing (20018) and optics. Round 36: Mouser + Digi-Key stocked, Germany.
+    Near 105 °C only pulsed drive (Tj 110). OLD: VSMB1940X01 (−40…+85 °C)."""
+    from smash.parts.optical import add_vsmb1940x01
+    ov = _renumber("VSMB1940X01", "VSMB1940ITX01", note=_HEAT, temp_range_c=(-40, 105), tj_max_c=110.0,
+                   datasheet="application/src/smash/parts/sources/VSMB1940ITX01/vsmb1940itx01.pdf")
+    ov.update(overrides)
+    return add_vsmb1940x01(design, ref, **ov)
+
+
 # ── new libraries, pin names kept compatible with the old callers ───────
 
 def add_ssm3j372r_lf(design, ref: str, **overrides) -> Chip:
@@ -448,6 +596,22 @@ def add_ihlp2020bzer100m01(design, ref: str, **overrides) -> Chip:
                 size_mm=(5.49, 5.18), manf="Vishay", value="10uH",
                 description="Power inductor 10 µH, IHLP-2020BZ-01, 2.0 mm", pins=pins,
                 note=f"Replaces XGL5020-822MEC — {_WHY}.", **overrides)
+
+
+def add_ihlp2020bzer3r3m01(design, ref: str, **overrides) -> Chip:
+    """Vishay IHLP2020BZER3R3M01 — 3.3 µH ±20 %, IHLP-2020BZ-01, the same
+    5.49 × 5.18 × 2.0 mm body and land as the 10 µH (so its footprint + STEP).
+    L_ACTIVATE for the TPS61178 (DS §7.3: effective L 0.47…3.3 µH). Isat and
+    heat rating to confirm on the Vishay sheet against the 4.0 A typ /
+    ≈ 4.7 A max current limit (R_ACTIVATE_ILIM 187k). Heat sourcing
+    2026-11-28 (availability/decisions.csv)."""
+    pins = [Pin(num="1", name="1", type="passive"), Pin(num="2", name="2", type="passive")]
+    return _sam(design, ref, pn="IHLP2020BZER3R3M01", part_dir="IHLP2020BZER100M01",
+                mod="INDPM5552X200N.kicad_mod", package="IHLP-2020BZ", height_mm=2.0,
+                size_mm=(5.49, 5.18), manf="Vishay", value="3.3uH",
+                description="Power inductor 3.3 µH, IHLP-2020BZ-01, 2.0 mm", pins=pins,
+                temp_range_c=(-55, 125),
+                note="TPS61178 boost inductor; IHLP-2020BZ-01 series land + model.", **overrides)
 
 
 def add_ncs1_292p(design, ref: str, **overrides) -> Chip:

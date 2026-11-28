@@ -8,20 +8,22 @@ CPW grounds are GND, bonded to the boards through the flanking GND
 castellations. NO copper on the sleeve's inner face in the antenna sector:
 metal ~0.4 mm behind a slot shorts it (sim: S1 0–3.5 % radiated).
 
-Simulated (C2 tower, Stycast 1090 SI potting, castellation feed, sim
-C2_P_S1_p28_base / C2_P_S4_p28_base):
+Simulated (C2 tower, Stycast 1090 SI potting, castellation feed, the grounded
+copper alignment / heat rib at 0° opposite the slots — cavities.ALIGN_NOTCH_
+ANGLE_DEG; sims C2_P_S1_p37_rib000_x090 / C2_P_S4_p38_rib000_s1x090):
   S1  LR2021 + BLE (shared), ISM 2.40-2.48 GHz default + ~2.1-2.4 GHz
-      authorised (LR2021's DTC π). The slot resonates ~2.77 GHz but radiates
-      74-75 % of the accepted power in ISM; a fixed C0G match at the feed
-      (series 0.8 pF + shunt 0.5 pF, generate_stackup) gives 66/70/65 % total
-      at 2.40/2.44/2.48 GHz. (End-loading bars that pull it onto 2.45 GHz
-      were studied — sim C2_P_S1_p28_end* — and not adopted.)
-  S4  4.4-5.0 GHz transverter (2026-11-18, generate_stackup._build_transverter).
-      Final rings (PEEK in S1/S4 gaps, Al from wakeup↔power down), slot ×0.9
-      of the 4.4 GHz half-wave, 2 mm wide, feed 2 mm (sim C2_P_S4_p17_sc90_f20_w2):
-      radiation 59/62/72/66/74 % at 4.6/4.7/4.8/4.9/5.0 GHz (50 % at 4.4);
-      With 1090 SI: radiation 58-65 %, one series 0.8 pF → total 44-59 % at
-      4.6-5.0 GHz. Usable band 4.6-5.0 GHz (4.4-4.6 poorly matched).
+      authorised (LR2021's DTC π). The rib shorts the stack's far rim, so the
+      arc is ×0.90 shorter than the rib-less ×0.95 slot (scale 0.855): it
+      radiates 75-80 % in ISM, Zin 16+40j … 11+53j Ω, and a fixed C0G match at
+      the feed (series 2.7 pF + shunt 2.0 pF, generate_stackup) gives 71/71/71 %
+      total at 2.40/2.44/2.48 GHz (±0.1 pF: ≥ 70 %). S1↔S4 −14 dB in ISM.
+  S4  4.4-5.0 GHz transverter (generate_stackup._build_transverter), ×0.9 of
+      the 4.4 GHz half-wave, 2 mm wide, feed 3.5 mm: radiation 70/64/51/66/73 %
+      at 4.6/4.7/4.8/4.9/5.0 GHz (the dip at 4.8 GHz is set by the rib, not the
+      slot length: ×0.95 gives the same); shunt 3.9 nH + series 0.9 pF at the
+      feed → total 54/57/47/54/57 % (3.6-4.7 nH: within 2 points).
+  OLD (no rib, 1.0 mm PEEK rib at 285°): S1 ×0.95 at 2.77 GHz, 0.6 / 0.5 pF →
+      65-75 %; S4 series 0.8 pF → 37-56 %.
 
 Frame: PHYSICAL angles (castellations.py), z = stack height (sleeve unroll).
 """
@@ -104,7 +106,7 @@ SLOTS = (
     # (centred since the 0.868 mm boards, 2026-11-21). S1 resonates above the band
     # there (sector full at scale 0.95); the fixed feed match covers ISM.
     SlotAntenna("S1", "ANT_HF_S1", "wakeup_board", "power_board",
-                start_deg=110.0, direction=+1, f_design_ghz=2.15, scale=0.95,
+                start_deg=110.0, direction=+1, f_design_ghz=2.15, scale=0.855,   # OLD: 0.95 (no Cu rib)
                 width_mm=1.5, feed_mm=6.0,
                 label="S1 2.4 GHz ISM: LoRa (LR2021, DTC-tuned) + BLE, shared"),
     SlotAntenna("S4", "ANT_HF_S4", "activation_interface", "wakeup_board",

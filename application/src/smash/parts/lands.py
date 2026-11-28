@@ -98,11 +98,23 @@ LANDS = {
     "DSC1001CI5-032.0000T": (
         lambda fp: _set(fp, size=(0.90, 0.90)),
         "Microchip DSC1001 DS, CDFN 3.2 × 2.5 recommended land: 0.9 × 0.9, 1.9 × 2.1 pitch"),
+    # −40…105 °C grades (L) of the two above — same CDFN 3.2 × 2.5 package
+    "DSC1001CL1-027.0000T": (
+        lambda fp: _set(fp, size=(0.90, 0.90)),
+        "Microchip DSC1001 DS, CDFN 3.2 × 2.5 recommended land: 0.9 × 0.9, 1.9 × 2.1 pitch"),
+    "DSC1001CL5-032.0000T": (
+        lambda fp: _set(fp, size=(0.90, 0.90)),
+        "Microchip DSC1001 DS, CDFN 3.2 × 2.5 recommended land: 0.9 × 0.9, 1.9 × 2.1 pitch"),
     "SIT1533AI-H4-DCC-32.768E": (
         lambda fp: (_set(fp, ["1", "3"], size=(0.40, 1.40), x=_rows_x(0.80)),
                     _set(fp, ["2", "4"], size=(0.20, 0.40))),
         "SiTime SiT1533 DS p.10 'SiTime only' solder land (ends 0.4 × 1.4, outer 2.0; "
         "centre 0.2 × 0.4) — no crystal fits this footprint"),
+    "SIT1630AE-H6-DCC-32.768G": (
+        lambda fp: (_set(fp, ["1", "3"], size=(0.40, 1.40), x=_rows_x(0.80)),
+                    _set(fp, ["2", "4"], size=(0.20, 0.40))),
+        "SiTime SiT1630 DS Rev 1.3 p.6 2012 SMD recommended land (ends 0.4 × 1.4, outer 2.0 / "
+        "inner 1.2; centre 0.2 × 0.4)"),
     "LP5907MFX-2.8/NOPB": (
         lambda fp: _set(fp, size=(1.10, 0.60), x=_rows_x(1.30)),
         "TI LP5907 DS DBV0005A example board layout: 5× 1.1 × 0.6, rows 2.6 apart"),
@@ -136,6 +148,18 @@ LANDS = {
     "PESD36VS1ULSYL": (
         lambda fp: _set(fp, size=(0.50, 0.70), x=_rows_x(0.40)),
         "Nexperia PESD36VS1UL DS Fig. 12 (SOD882BD): 0.5 × 0.7, gap 0.30, span 1.30"),
+}
+
+
+# Entries kept for parts that are not fitted any more (alternates, dev-board
+# history); every other key must match a part in the design, so a part-number
+# swap cannot silently drop its datasheet land (tests/test_design_audit.py).
+NOT_FITTED = {
+    "DSC1001CI1-027.0000", "DSC1001CI5-032.0000T",   # → DSC1001CL1 / CL5 (−40…105 °C)
+    "SIT1533AI-H4-DCC-32.768E",                      # → SiT1630AE-H6 (same land)
+    "TPS61175PWPR",                                  # → TPS61178RNWR (own land)
+    "UJ20-C-H-G-MSMT-1A-P16-TR-67",                  # → Hirose CX90B-16P
+    "PESD36VS1ULSYL",                                # column TVSs (not fitted)
 }
 
 

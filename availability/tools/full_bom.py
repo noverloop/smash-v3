@@ -52,6 +52,8 @@ SWAP = {
  "SQCSVA101JAT1A": ("C0603C101J5GACTU", "KEMET", 1), "C0402C104K3RACTU": ("GRM155R71C104KA88D", "Murata", 1),
  "XGL5020-472MEC": ("74438357047", "Wurth Elektronik", 1), "XGL5020-822MEC": ("74438357082", "Wurth Elektronik", 1),
  "SST26VF080A-104I/MF": ("MX25V8035FZNI", "Macronix", 1), "TCAN1042GVDQ1": ("TJA1462BTK/0Z", "NXP", 1),
+ "04025A2R0BAT2A": ("GJM1555C1H2R0BB01D", "Murata", 1), "04025A2R7BAT2A": ("GJM1555C1H2R7BB01D", "Murata", 1),
+ "04025A0R9BAT2A": ("GJM1555C1HR90BB01D", "Murata", 1),
 }
 d, _, _ = GD.build_design()
 rows = collections.OrderedDict(); unmapped = collections.Counter(); generic = collections.Counter()

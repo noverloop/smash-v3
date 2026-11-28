@@ -1,0 +1,8 @@
+line                 MPN                          |     MOUSER st lt price coo     |            FARNELL             |            DIGIKEY             | life
+U_ACTIVATE_BOOST R38 TPS61178RNWR                 |    1098   26w    2.54 Philippin |                        - |     226   26w    2.80 United St | 
+U_ACTIVATE_BOOST alt TPS611781RNWR                |    1065   26w    2.81 Philippin |                        - |    6692   26w    3.36 United St | 
+U_ACTIVATE_BOOST alt TPS61288RQQR                 |    7741   26w    6.63 China/Chi |                        - |       0   26w    7.27 China     | 
+U_ACTIVATE_BOOST alt LT8362IDD#PBF                |       0     w    0.00 Thailand  |     125 52.0w    6.85 Thailand  |    1129   46w    7.40 Thailand  | 
+U_ACTIVATE_BOOST alt LT8362HMSE#PBF               |     129     w    4.99 Thailand  |     184 12.0w    6.90 Thailand  |     255   10w    8.40 Thailand  | 
+
+Digi-Key rows not in the upload:

@@ -54,7 +54,7 @@ from smash.parts.mechanical import (                                   # noqa: E
     add_mechanical_spacer_34mm,
 )
 from smash.parts.castellations import (place_castellations,             # noqa: E402
-                                       board_fold_transforms)
+                                       place_rib_joints, board_fold_transforms)
 from smash.parts.connectors import (place_lga_lands,                    # noqa: E402
                                     place_branch_flex_launches)
 from smash.parts.batteries import add_tlm_1520hpms                      # noqa: E402
@@ -63,7 +63,7 @@ from smash.parts.radar import (                                        # noqa: E
     add_awr2944abgaltrq1, add_awr2e44pbgamxrq1, add_awr1843aop,
 )
 from smash.parts.regulators import (                                    # noqa: E402
-    add_lmr10510xmfe_nopb, add_mcp1640ct_i_chy, add_tps61175pwpr, add_mcp1640_dfn,
+    add_lmr10510xmfe_nopb, add_mcp1640ct_i_chy, add_tps61175pwpr, add_tps61178rnwr, add_mcp1640_dfn,
 )
 from smash.parts.motor_drivers import add_drv8428epwpr, add_drv8428erter  # noqa: E402
 from smash.parts.diodes import (add_mbrs340t3g, add_mbrs540t3g,  # noqa: E402
@@ -83,7 +83,7 @@ from smash.parts.mcus import (                                          # noqa: 
 )
 from smash.parts.flash import (                                         # noqa: E402
     add_ktdm4g4b626bgieat, add_mt41k256m16tw_107_ptr,
-    add_mt29f4g01abafdwb_it_f, add_s25hl512tfamhi010, add_sst26wf080b,
+    add_mt29f4g01abafdwb_it_f, add_mt29f4g01abafd12_aat_f, add_s25hl512tfamhi010, add_sst26wf080b,
     add_sst26vf080a,
 )
 from smash.parts.mosfets import (                                        # noqa: E402
@@ -105,8 +105,11 @@ from smash.parts.passives import (
 from smash.parts.sensors import add_iis2mdctr, add_ism330dhcxtr           # noqa: E402
 from smash.parts.swaps_2026_11 import (                                  # noqa: E402
     add_stm32mp257fal3, add_adf4351bcpz_rl7, add_dsc1001ci1_027_0000, add_sit1602bi_12_xxe_40,
-    add_mx25v8035fzni, add_ssm3j372r_lf, add_ru1j002yntcl, add_rb160vam_40, add_vemd5110x01,
+    add_dsc1001cl1_027_0000, add_dsc1001cl5_032_0000, add_dsc1001dl2_040_0000, add_sit1630ae_h6_dcc_32_768g,
+    add_vsmb1940itx01,
+    add_mx25v8035fzni, add_mx25v8035fm1q, add_is25lp080d_jkle, add_ssm3j372r_lf, add_ru1j002yntcl, add_rb160vam_40, add_vemd5110x01,
     add_lmr10510ysde_nopb, add_ssm3k35ctc_l3f, add_nx7002ak_215, add_ihlp2020bzer100m01,
+    add_ihlp2020bzer3r3m01,
     add_ncs1_292p, add_pe64904d_z, add_tlv7031dpwr, add_s1318d33_a4t2u4, add_s1318a18_a4t2u4,
     add_xc6504a331mr_g, add_xc6220b181mr_g, add_tja1462btk_0z, add_ism330dlctr, add_usblc6_4sc6,
     add_stm32u545rei6q, add_tc78h653ftg, add_mcp9808t_e_mc, add_bmm350,
@@ -125,7 +128,7 @@ from smash.parts.rf import (add_lr2021imltrt, add_tcxo_32m_2016,          # noqa
 from smash.netlist import cap_to_gnd, res_between, ind_between          # noqa: E402
 from smash.parts.protection import (add_ssm3k339r,   # noqa: E402
                                     add_erj3bsfr20v)
-from smash.parts.passives import add_inductor_we_mapi_74438356047     # noqa: E402
+from smash.parts.passives import add_inductor_we_mapi_74438356047, add_inductor_we_mapi_74438356033  # noqa: E402
 from smash.export.canonical_netlist import write_canonical_netlist     # noqa: E402
 from smash.export import (                                              # noqa: E402
     write_kicad_pcb, write_kicad_panel, write_all_spacer_steps,
@@ -189,7 +192,7 @@ _AUTO_POWER_RAILS: dict[str, float] = {
     "AWR_1V8_BK":   1.8,    # TPS62822 output, ahead of the FB_AWR_1V8 post-filter
     "BAT_RAW":      4.0,
     "BAT_PROT":     4.0,
-    "ACTIVATE_HV":      15.9,   # cutter rail (TPS61175 off COMP_5V), firmware-set 7.9–15.9 V via the FB DAC — the maximum, for the rating checks
+    "ACTIVATE_HV":      15.8,   # cutter rail (TPS61178 off COMP_5V), firmware-set 7.8–15.8 V via the FB DAC — the maximum, for the rating checks
     "EXT_VIN":     5.6,    # (2026-11-23) external supply at the aft end (programmer fixture) → D_EXT_IN → U_EXT_EFUSE → BAT_PROT
     "EXT_VIN_D":   4.9,    # after D_EXT_IN (≈ 0.7 V drop), the eFuse input
     "REG_IN_MAIN":  4.0,
@@ -472,7 +475,7 @@ def build_companion_compute(d: Design) -> None:
             # VDDIO4 = the PB bank (SYS_SPI / WBA HCI / I2C2, all 3.3 V).
             # VDDIO1 (PE2/3/4) + VDDIO3 (PD0..11) carry the AWR SPI. RESOLVED
             # (AWR1843AOP build): the AWR's VIOIN domain + its QSPI flash
-            # (MX25V8035F, 2.3-3.6 V) run on COMP_3V3 like the TI EVM, so
+            # (IS25LP080D, 2.3-3.6 V; OLD: MX25V8035F) run on COMP_3V3 like the TI EVM, so
             # these banks stay 3.3 V with their other tenants (PWR_HOLD,
             # COMP_OUT, SYS_SPI_CS, IMU3_INT). Consequence: the radar I/O
             # domain needs COMP_3V3 up — raise RADAR_EN only after it.
@@ -558,8 +561,9 @@ def build_companion_compute(d: Design) -> None:
     # rank 3), which comes up after VDDA18AON (COMP_1V8_AON, LDO1, rank 1):
     # it never drives OSC_IN while VDDA18AON is off.
     # OLD: "powered from that same rail (COMP_1V8)" — i.e. from VDDA18AON itself
-    hse_osc = add_sit1602bi_12_xxe_40(d, ref="Y_MPU_HSE", board_tag=BTAG, vdd="18",
-                                      feature="clock")
+    # (2026-11-28) heat sourcing round 37: DSC1001DL2-040 (−40…105 °C, CDFN 2520).
+    # OLD: SIT1602BI-12-18E-40.000000 (−40…85 °C)
+    hse_osc = add_dsc1001dl2_040_0000(d, ref="Y_MPU_HSE", board_tag=BTAG, feature="clock")
     _net(d, "COMP_1V8")   .connect(hse_osc.pin("1"))  # STANDBY# tied high
     _net(d, "GND")        .connect(hse_osc.pin("2"))
     _net(d, "COMP_HSE_IN").connect(hse_osc.pin("3"))  # OUT
@@ -572,10 +576,13 @@ def build_companion_compute(d: Design) -> None:
     #
     # LSE — 32.768 kHz into OSC32_IN (M2); OSC32_OUT (M1) NC. Real LSE
     # (not internal LSI) so the Linux/flight RTC keeps accurate wall-clock
-    # time for logs + cert validity. SiT1630 pins: 1=GND, 2/3=NC(→GND),
-    # 4=VDD, 5=OUT.
-    # (2026-11-20, user) SiT1533 2.0×1.2×0.55 mm instead of the 1.45 mm SiT1630
-    lse_osc = add_sit1533ai_h4_dcc_32_768e(d, ref="Y_MPU_LSE", board_tag=BTAG,
+    # time for logs + cert validity. SiT1630AE-H6 2012 SMD pins: 1=NC, 2=GND,
+    # 3=CLK_OUT, 4=VDD; SiT1630 DS p.6 land (smash.parts.lands).
+    # OLD: "SiT1630 pins: 1=GND, 2/3=NC(→GND), 4=VDD, 5=OUT" (the SOT23-5 S6 variant)
+    # (2026-11-20, user) SiT1533 2.0×1.2×0.55 mm instead of the 1.45 mm SOT23-5 SiT1630
+    # (2026-11-28) heat sourcing round 36: SiT1630AE-H6 (−40…105 °C), same 2012 body.
+    # OLD: SIT1533AI-H4-DCC-32.768E (−40…85 °C)
+    lse_osc = add_sit1630ae_h6_dcc_32_768g(d, ref="Y_MPU_LSE", board_tag=BTAG,
                                            feature="clock")
     _net(d, "GND")        .connect(lse_osc.pin("GND"))
     _net(d, "COMP_3V3")   .connect(lse_osc.pin("VDD"))
@@ -605,22 +612,25 @@ def build_companion_compute(d: Design) -> None:
     # the MP25 pins are Hi-Z through reset, SWOFF and brown-out restarts
     res_between(d, "COMP_3V3", "NAND_OSPI_CS0", "10k", ref="R_NAND_CS0_PU", board_tag=BTAG)
     res_between(d, "COMP_3V3", "NAND_OSPI_CS1", "10k", ref="R_NAND_CS1_PU", board_tag=BTAG)
+    # (2026-11-28) heat sourcing round 36: the AAT grade (TA −40…+105 °C) of
+    # the same die exists only in the 24-ball T-PBGA 6×8 — Mouser / Farnell /
+    # Digi-Key stocked, Taiwan. Same commands, page geometry and IDs, so the
+    # MP25 boot ROM / Linux SPI-NAND setup is unchanged.
+    # OLD: MT29F4G01ABAFDWB-IT:F, U-PDFN-8 8×6 (TA −40…+85 °C)
     for die, cs in (("A", "NAND_OSPI_CS0"), ("B", "NAND_OSPI_CS1")):
-        nand = add_mt29f4g01abafdwb_it_f(d, ref=f"U_NAND_{die}",
-                                         board_tag=BTAG,
-                                         height_mm=0.65)   # U-PDFN-8 8×6 (IPC SON127P800X600X65): factory left it unset
-        _net(d, cs)             .connect(nand.pin("1"))   # CS#
-        _net(d, "NAND_OSPI_IO1").connect(nand.pin("2"))   # SO/IO1
-        _net(d, "NAND_OSPI_IO2").connect(nand.pin("3"))   # WP#/IO2
-        _net(d, "GND")          .connect(nand.pin("4"))   # VSS
-        _net(d, "NAND_OSPI_IO0").connect(nand.pin("5"))   # SI/IO0
-        _net(d, "NAND_OSPI_CLK").connect(nand.pin("6"))   # SCK
-        _net(d, "NAND_OSPI_IO3").connect(nand.pin("7"))   # HOLD#/IO3
-        _net(d, "COMP_3V3")     .connect(nand.pin("8"))   # VCC
+        nand = add_mt29f4g01abafd12_aat_f(d, ref=f"U_NAND_{die}", board_tag=BTAG)
+        _net(d, cs)             .connect(nand.pin("C2"))   # CS#
+        _net(d, "NAND_OSPI_IO1").connect(nand.pin("D2"))   # SO/IO1
+        _net(d, "NAND_OSPI_IO2").connect(nand.pin("C4"))   # WP#/IO2
+        _net(d, "GND")          .connect(nand.pin("B3"))   # VSS
+        _net(d, "NAND_OSPI_IO0").connect(nand.pin("D3"))   # SI/IO0
+        _net(d, "NAND_OSPI_CLK").connect(nand.pin("B2"))   # SCK
+        _net(d, "NAND_OSPI_IO3").connect(nand.pin("D4"))   # HOLD#/IO3
+        _net(d, "COMP_3V3")     .connect(nand.pin("B4"))   # VCC
         cap_to_gnd(d, "COMP_3V3", "100nF", ref=f"C_NAND_{die}_VCC",
-                   embedded_cap_absorbs=True, board_tag=BTAG, pin=nand.pin("8"))
+                   embedded_cap_absorbs=True, board_tag=BTAG, pin=nand.pin("B4"))
         cap_to_gnd(d, "COMP_3V3", "1uF", ref=f"C_NAND_{die}_BULK",
-                   board_tag=BTAG, pin=nand.pin("8"))
+                   board_tag=BTAG, pin=nand.pin("B4"))
 
     # MIPI CSI-2 (DCMIPP, 2-lane)
     _net(d, "CAM_CSI_CLK_P").connect(mpu.pin("CSI_CKP"))
@@ -662,7 +672,8 @@ def build_companion_compute(d: Design) -> None:
     # (2026-11-23, user) radar flash programmable + updatable THROUGH THE MP25:
     # the MP25 drives SOP2 (via 1 k on the radar tile) and NRESET (PI6), so it
     # can reset the AWR1843 into SOP mode 101 (serial-flash programming) and
-    # load the MX25V8035F over the AWR's RS232 UART (= UART-A) on UART4.
+    # load the QSPI flash (IS25LP080D; OLD: MX25V8035F) over the AWR's RS232
+    # UART (= UART-A) on UART4.
     _net(d, "AWR_SOP2_CTL")  .connect(mpu.pin("PI8"))   # GPIO → 1 k → AWR SOP2
     _net(d, "AWR_RS232_RX")  .connect(mpu.pin("PH7"))   # UART4_TX → AWR RS232_RX
     _net(d, "AWR_RS232_TX")  .connect(mpu.pin("PH8"))   # UART4_RX ← AWR RS232_TX
@@ -705,8 +716,8 @@ def build_companion_compute(d: Design) -> None:
 
     # Aim-point steering (QPD TIAs) for the sensor drop, plus the drop-shock
     # piezo and the parachute cutters.
-    # PARACHUTE_CUTTER_SET arms the high side; ACTIVATE_CONFIRM reads the 7.9–15.9 V
-    # cutter rail (100k/11k: 0.78–1.58 V at the ADC).
+    # PARACHUTE_CUTTER_SET arms the high side; ACTIVATE_CONFIRM reads the 7.8–15.8 V
+    # cutter rail (100k/11k: 0.77–1.57 V at the ADC).
     # OLD: ACTIVATE_CONFIRM reads the 33 V rail.
     _net(d, "QPD_TIA_A").connect(mpu.pin("ANA0"))  # ADC1/2/3_INP0
     _net(d, "QPD_TIA_B").connect(mpu.pin("ANA1"))  # ADC1/2/3_INP1
@@ -721,7 +732,7 @@ def build_companion_compute(d: Design) -> None:
     _net(d, "COMP_OUT_MPU").connect(mpu.pin("PE11"))
     _net(d, "PARACHUTE_CUTTER_SET").connect(mpu.pin("PE0"))
     _net(d, "ACTIVATE_CONFIRM").connect(mpu.pin("PD9"))
-    # cutter boost (TPS61175, 7.9–15.9 V) enable (power_board)
+    # cutter boost (TPS61178, 7.8–15.8 V) enable (power_board)
     # OLD: 33 V boost enable
     _net(d, "ACTIVATE_BOOST_EN").connect(mpu.pin("PG10"))
 
@@ -845,12 +856,15 @@ def build_companion_compute(d: Design) -> None:
     cap_to_gnd(d, "COMP_3V3", "100nF", ref="C_MPU_33b",
                embedded_cap_absorbs=True, board_tag=BTAG)
 
-    # ── DDR3L (Micron MT41K256M16TW-107 IT:P, VFBGA-96 8×14; 1.35 V) ──
+    # ── DDR3L (Micron MT41K256M16TW-107 AAT:P, VFBGA-96 8×14; 1.35 V) ──
     # (2026-11-22, user) the DDR4 (SMARTsemi KTDM4G4B626BGIEAT) went OBSOLETE
     # and no orderable DDR4/LPDDR4 x16 had stock at two suppliers; the
     # MT41K256M16TW-107 IT:P is stocked at Mouser/Farnell/Digi-Key (38k), with
     # SMARTsemi KTDM4G3C618BGIEAT and ISSI IS43TR16256BL as same-land
-    # alternates (availability/bom_alternates.csv). DDR3L-1866 on a 16-bit bus
+    # alternates (availability/bom_alternates.csv). (2026-11-28) heat sourcing:
+    # the AAT:P grade (TC −40…105 °C, 2× refresh above 85 °C, FIRMWARE_RULES 46),
+    # same die and land. OLD: IT:P (TC −40…95 °C).
+    # DDR3L-1866 on a 16-bit bus
     # (MP25: DDR3L up to 1066 MHz) — ~20 % less bandwidth than the DDR4-2400.
     # A/C + data mapping = ST's AL (10×10) DDR3L template VERBATIM
     # (Research/STM32MP25xxAx/STM32MP25xxAL/1DDR3L_Memory_length_equalization_
@@ -858,9 +872,15 @@ def build_companion_compute(d: Design) -> None:
     # Unrouted: the layout EE routes the DDR3L with ST's length template
     # (CLK ±3.55 mm A/C window, DQS ±1.42) under the NCAB fab rules
     # (smash.layout.netclasses).
+    # (2026-11-28) heat sourcing round 36: AAT grade = TC −40…+105 °C, same
+    # die / package (Mouser stocked, Taiwan). Above TC 85 °C the firmware runs
+    # 2× refresh (tREFI 3.9 µs) + extended-temperature self-refresh (MR2 SRT).
+    # OLD: MT41K256M16TW-107 IT:P (TC −40…+95 °C)
     ddr = add_mt41k256m16tw_107_ptr(d, ref="U_DDR", board_tag=BTAG,
-                                    manf_pn="MT41K256M16TW-107 IT:P",
-                                    name="MT41K256M16TW-107 IT:P", value="MT41K256M16TW-107 IT:P",
+                                    manf_pn="MT41K256M16TW-107 AAT:P",
+                                    name="MT41K256M16TW-107 AAT:P", value="MT41K256M16TW-107 AAT:P",
+                                    canonical_id="mt41k256m16tw_107_aat_p",
+                                    temp_range_c=(-40, 105), tj_max_c=105.0,
                                     height_mm=1.2)   # Micron TW VFBGA-96: 1.2 max (factory left it unset)
 
     # Data: byte 0 = L*, byte 1 = U* (1:1 per the ST template)
@@ -1253,7 +1273,8 @@ def build_radar_module_awr1843aop(d: Design) -> None:
     plaintext firmware never persists at rest — the firmware_lifecycle.md rule
     holds; only the mechanism changes (local encrypted flash the MP25
     provisions, vs the AWR2944's MP25-streams-over-SPI). A 40 MHz reference
-    (DSC1001CI5-040 oscillator → CLKP) is required for boot and is wired here.
+    (crystal Y_AWR_XTAL fitted; DSC1001DL2-040 MEMS oscillator → CLKP, DNP)
+    is required for boot and is wired here. OLD: DSC1001CI5-040 oscillator.
 
     Power tree differs from the AWR2944/2E44P: the 1843's core is **1.2 V**
     (SWRS236 VDDIN/VIN_SRAM/VNWA — the 2944's was 1.0 V) and it adds
@@ -1499,9 +1520,18 @@ def build_radar_module_awr1843aop(d: Design) -> None:
     #     4.7 pF; spracl2 checklist: "value needs to be adjusted" for the layout's
     #     parasitics). Crystal mode needs no phase-noise mask (SWRS236C Table 6-5:
     #     CL 5-12 pF, ESR ≤ 50 Ω, ±200 ppm incl. temperature + aging).
-    #   MEMS (DNP): the SiT1602B into CLKP through the 330/390 divider (≈0.98 V
-    #     square, Table 6-6) with CLKM grounded by R_AWR_CLKM_GND. On paper no
-    #     MEMS part meets Table 6-6's phase-noise mask; it is the shock fallback.
+    #   MEMS (DNP): the DSC1001DL2-040 (OLD: SiT1602B) into CLKP through a
+    #     3.9k / 10k divider (DC-coupled square, Table 6-6: 0.7-1.2 V pp, duty
+    #     35-65 %; CLKP abs max 2 V) with CLKM grounded by R_AWR_CLKM_GND. The
+    #     divider is 13.9 kΩ to GND, inside the DSC1001's load (R > 10 kΩ,
+    #     C ≤ 15 pF, DS20005529B p.3). DC it gives 1.30 V pp; its 2.8 kΩ source
+    #     into CLKP + trace (≈ 2-3 pF, not in TI's DS) rounds that to ≈ 0.8-1.0 V
+    #     pp at 40 MHz — scope CLKP on the first MEMS build. C_AWR_XTAL_P/M must
+    #     come OFF in the MEMS build (4.7 pF more would drop it below 0.7 V).
+    #     On paper no MEMS part meets Table 6-6's phase-noise mask; it is the
+    #     shock fallback.
+    #     OLD: 330 / 390 Ω (≈ 0.98 V pp, but a 720 Ω load: 14× under the DSC1001's
+    #     10 kΩ minimum — audit 2026-11-28)
     # QUARTZ EXCEPTION to the MEMS-only rule: no 2016 crystal publishes a shock
     # rating — open item against the launch load. Kept on the TOP face beside
     # the AoP's CLKP/CLKM balls (shortest route; no feature="clock").
@@ -1515,28 +1545,32 @@ def build_radar_module_awr1843aop(d: Design) -> None:
     _net(d, "AWR_CLKM")  .connect(awr.pin("CLKM"))
     # MEMS option (all DNP): oscillator on AWR_1V8 (RADAR_EN-gated), its
     # decoupling, the divider, and the CLKM ground link.
-    osc = add_sit1602bi_12_xxe_40(d, ref="Y_AWR_HSE", board_tag=BTAG, vdd="18")
+    # (2026-11-28) the DNP MEMS slot follows the MPU HSE part (one BOM line).
+    # OLD: add_sit1602bi_12_xxe_40(..., vdd="18")
+    osc = add_dsc1001dl2_040_0000(d, ref="Y_AWR_HSE", board_tag=BTAG)
     _net(d, "AWR_1V8")    .connect(osc.pin("1"))   # STANDBY# tied high → run
     _net(d, "GND")        .connect(osc.pin("2"))   # GND
     _net(d, "AWR_OSC_OUT").connect(osc.pin("3"))   # OUT (40 MHz)
     _net(d, "AWR_1V8")    .connect(osc.pin("4"))   # VDD
     c_osc = cap_to_gnd(d, "AWR_1V8", "100nF", ref="C_AWR_OSC_VDD",
                        embedded_cap_absorbs=True, board_tag=BTAG, pin=osc.pin("4"))
-    r_ser = res_between(d, "AWR_OSC_OUT", "AWR_CLKREF", "330", ref="R_AWR_CLK_SER", board_tag=BTAG)
-    r_sh = res_between(d, "AWR_CLKREF", "GND", "390", ref="R_AWR_CLK_SH", board_tag=BTAG)
+    r_ser = res_between(d, "AWR_OSC_OUT", "AWR_CLKREF", "3.9k", ref="R_AWR_CLK_SER", board_tag=BTAG)
+    r_sh = res_between(d, "AWR_CLKREF", "GND", "10k", ref="R_AWR_CLK_SH", board_tag=BTAG)
     r_m = res_between(d, "AWR_CLKM", "GND", "0", ref="R_AWR_CLKM_GND", board_tag=BTAG)
     for part in (osc, *c_osc, r_ser, r_sh, r_m):
         part.dnp = True
-    # MEMS build: fit those five, remove Y_AWR_XTAL (C_AWR_XTAL_P/M may stay).
+    # MEMS build: fit those five, remove Y_AWR_XTAL and C_AWR_XTAL_P/M.
+    # OLD: "(C_AWR_XTAL_P/M may stay)" — they load the divider (see above)
 
-    # ── QSPI boot flash (MX25V8035F, 8 Mbit/1 MB, QUAD: IO2/IO3 wired below) ──
+    # ── QSPI boot flash (IS25LP080D, 8 Mbit/1 MB, QUAD: IO2/IO3 wired below) ──
     # The AWR1843AOP boots its application from this NOR; the radar boots at
     # the wake and idles through Ready (smash.sim.battery). 1 MB >
     # the ~832 KB program-RAM ceiling, so it holds a full image. The image is
     # ENCRYPTED + signed, decrypted in-chip by the AoP HSM (secure boot on the
     # production AWR1843ARBSALPQ1); the MP25 owns/provisions the blob.
-    # MX25V8035F (2.3-3.6 V) on COMP_3V3 = VIOIN domain; same land / pin map as
-    # the SST26VF080A it replaced.
+    # IS25LP080D (2.3-3.6 V) on COMP_3V3 = VIOIN domain; same WSON 6×5 land /
+    # pin map as the SST26VF080A and MX25V8035FZNI before it.
+    # OLD: MX25V8035F (2.3-3.6 V) on COMP_3V3 = VIOIN domain
     # OLD: SST26WF080B single-bit SPI (4-wire CLK/CS/SI/SO, no x2/x4 modes);
     # radar DARK in Ready, cold-boots on rapid deceleration; boot latency
     # ground-side. SST26VF080A (2.7-3.6 V), the 3.3 V sibling of the 1.8 V
@@ -1544,10 +1578,16 @@ def build_radar_module_awr1843aop(d: Design) -> None:
     # feature="bottom": the saturated top face left no slot for the 6×5 WDFN
     # (packer parked it off-board = the radar overflow). A leadless, low-mass
     # package with its EP soldered down rides the internal bottom face fine,
-    fl = add_mx25v8035fzni(d, ref="U_AWR_FLASH", feature="bottom", board_tag=BTAG)
+    # (2026-11-28) heat sourcing round 41: ISSI IS25LP080D-JKLE, WSON 6×5,
+    # TA −40…+105 °C, in the routed land. QE = status-register bit 6,
+    # non-volatile (SFDP QER 010b) as on the MX25V8035F; JEDEC ID 9D 60 14
+    # (FIRMWARE_RULES 50).
+    # OLD: MX25V8035FM1Q 8-SOP (1.75 mm: radar nose gap 3.3 mm > the 3.0 mm
+    # slot); before that MX25V8035FZNI WSON 6×5 (TA −40…+85 °C)
+    fl = add_is25lp080d_jkle(d, ref="U_AWR_FLASH", feature="bottom", board_tag=BTAG)
     _net(d, "COMP_3V3").connect(fl.pin("VDD"))
     _net(d, "GND")     .connect(fl.pin("VSS"))
-    _net(d, "GND")     .connect(fl.pin("EP"))             # exposed pad
+    _net(d, "GND")     .connect(fl.pin("EP"))             # exposed pad (DS §10.6: GND or floating)
     cap_to_gnd(d, "COMP_3V3", "100nF", ref="C_AWR_FLASH_VCC",
                embedded_cap_absorbs=True, board_tag=BTAG, pin=fl.pin("VDD"))
     _net(d, "AWR_QSPI_CLK").connect(awr.pin("QSPI_CLK"))
@@ -1921,12 +1961,15 @@ def _build_lr_radio(d: Design, BTAG: str, *, face: str = "bottom") -> None:
     # 66/70/65 % at 2.40/2.44/2.48 GHz (C0G Q 100; 64-71 % over ±0.05 pF).
     # The LR2021's DTC π then sits near 50 Ω in ISM and only trims / moves
     # the match to the authorised 2.1-2.4 GHz band.
-    # 0.6 pF (was 0.8): the 0.64 mm feed land shifts S1's Zin (p34 sim,
-    # 48+130j at 2.44 GHz); 0.6 / 0.5 pF → 68 / 77 / 65 % total at 2.40 /
-    # 2.44 / 2.48 GHz (C0G Q 100). Final values from bring-up tuning (u.FL).
-    series_cap("ANT_S1_COM", "ANT_HF_S1", "0.6pF", "C_ANT_S1_DCBLK")
-    cap_to_gnd(d, "ANT_S1_COM", "0.5pF", ref="C_ANT_S1_SHUNT",
-               board_tag=BTAG, feature="rf", **_as_built_0402("0.5pF", "C0G/NP0"))
+    # With the copper alignment / heat rib at 0° (grounded, opposite the slots)
+    # S1 is ×0.90 shorter (antenna_slots) and sits at 16+40j … 11+53j Ω over
+    # ISM (sim C2_P_S1_p37_rib000_x090, radiation 75-80 %): series 2.7 pF at
+    # the slot + shunt 2.0 pF → 71 / 71 / 71 % total at 2.40 / 2.44 / 2.48 GHz
+    # (C0G Q 100; ±0.1 pF ≥ 69 %). Final values from bring-up tuning (u.FL).
+    # OLD: 0.6 / 0.5 pF (no Cu rib, p34: 48+130j at 2.44 GHz → 68 / 77 / 65 %).
+    series_cap("ANT_S1_COM", "ANT_HF_S1", "2.7pF", "C_ANT_S1_DCBLK")
+    cap_to_gnd(d, "ANT_S1_COM", "2.0pF", ref="C_ANT_S1_SHUNT",
+               board_tag=BTAG, feature="rf", **_as_built_0402("2.0pF", "C0G/NP0"))
 
     # ── Antenna feeds: ANT_HF_S1 leaves the board through its dedicated
     # castellation in the sleeve's ANTENNA sector
@@ -2158,11 +2201,14 @@ def _build_transverter(d: Design, BTAG: str, *, face: str = "rf") -> None:
     series_cap("XV_BPF_M", "XV_BPF_O", "0.5pF", "C_XV_BPF_SER")
     L("XV_BPF_O", "GND", "1nH", "L_XV_BPF_SH")
     C0G("XV_BPF_O", "1.1pF", "C_XV_BPF_SH")
-    # S4 match: with Stycast 1090 SI (sim C2_P_S4_p28_base) the slot sits at
-    # 102+3j … 26+46j Ω over 4.6-5.0 GHz — one series 0.8 pF gives S11
-    # -7.6/-7.2/-6.0/-7.1/-9.8 dB, total efficiency 50/47/44/46/59 % at
-    # 4.6…5.0 GHz (calc; 0.5 pF: 45/42/33/39/56 %) and DC-blocks.
-    series_cap("XV_BPF_O", "ANT_HF_S4", "0.8pF", "C_ANT_S4_MATCH")
+    # S4 match with the copper alignment / heat rib at 0° (sim
+    # C2_P_S4_p38_rib000_s1x090, radiation 70/64/51/66/73 % at 4.6…5.0 GHz):
+    # shunt 3.9 nH at the slot feed (the slot is a DC short anyway) + series
+    # 0.9 pF → total 54/57/47/54/57 % (calc, C0G Q 100, L Q 40; 3.6-4.7 nH
+    # within 2 points); the series cap DC-blocks.
+    # OLD: one series 0.8 pF (no Cu rib, p28: 50/47/44/46/59 %).
+    L("ANT_HF_S4", "GND", "3.9nH", "L_ANT_S4_SHUNT")
+    series_cap("XV_BPF_O", "ANT_HF_S4", "0.9pF", "C_ANT_S4_MATCH")
 
 
 def build_fins_module(d: Design) -> None:
@@ -2388,7 +2434,7 @@ def build_activation_interface(d: Design) -> None:
         "TP_EXT_VIN1":    "EXT_VIN",
         "TP_EXT_VIN2":    "EXT_VIN",
         # ── parachute cutter ── PARACHUTE_CUTTER_SET arms the high side;
-        # ACTIVATE_CONFIRM monitors the 7.9–15.9 V cutter rail (≈ 4.7 V idle).
+        # ACTIVATE_CONFIRM monitors the 7.8–15.8 V cutter rail (≈ 4.5 V idle).
         # Driving the set pad on the bench only feeds ACTIVATE_HV to the
         # PARACHUTE_CUTTER_ACTIVATE common: a row P-FET and a column N-FET
         # (fin MCU) must also be on before a restraint wire carries current.
@@ -2641,11 +2687,11 @@ def _build_activation_array(d: Design) -> None:
 
     Wire: one sector = 30 mm of 25 µm nichrome (ρ ≈ 1.1 µΩ·m) ≈ 67 Ω;
     fusing current ≈ 0.1 A (estimate — a bench cut test sets the working
-    point). A TPS61175 boost makes ACTIVATE_HV off COMP_5V and sources the
+    point). A TPS61178 boost makes ACTIVATE_HV off COMP_5V and sources the
     cutter current directly — no reservoir cap; the wire is the load. Its
     voltage is FIRMWARE-SET through an MCP4725 I²C DAC on the FB node,
-    hardware-bounded to 7.9–15.9 V (0.12–0.24 A / 0.9–3.8 W on 67 Ω), and
-    comes up at the 11.9 V nominal (0.18 A, 2.1 W, cut in ≈ 0.1–0.5 s) with
+    hardware-bounded to 7.8–15.8 V (0.12–0.24 A / 0.9–3.7 W on 67 Ω), and
+    comes up at the 11.8 V nominal (0.18 A, 2.1 W, cut in ≈ 0.1–0.5 s) with
     the DAC's factory mid-scale default — inside the pack's ≈ 4 W budget.
 
     Selection: a 4 × 4 DIODE MATRIX driven by the fin MCU (U545): rows =
@@ -2657,12 +2703,12 @@ def _build_activation_array(d: Design) -> None:
                 Without it ACTIVATE_HV reaches no wire even if a row and a
                 column switch both short. The
                 PFET gate is a resistor divider (R1=R2=100k off
-                ACTIVATE_HV) → V_GS ≈ −4 … −8 V over the 7.9–15.9 V range,
+                ACTIVATE_HV) → V_GS ≈ −4 … −8 V over the 7.8–15.8 V range,
                 inside the ±20 V limit.
     Monitor:    ACTIVATE_HV → 100k/11k divider → ACTIVATE_CONFIRM (MP25 ADC):
                 firmware verifies the set voltage before the cut and drops
                 PARACHUTE_CUTTER_SET if the rail collapses during one (a
-                shorted wire — the non-synchronous boost cannot limit an
+                shorted wire — the boost (high-side body diode) cannot limit an
                 output short); R_ACTIVATE_BLEED discharges the output cap.
 
     Only the boost's mandatory output ceramic sits on ACTIVATE_HV (loop
@@ -2683,9 +2729,9 @@ def _build_activation_array(d: Design) -> None:
     # The bench pogos + wire pads + common ride aft_end's BOTTOM (aft
     # service) face.
     BT = "aft_end_board"
-    # ── activate-rail boost: COMP_5V_RAW → ACTIVATE_HV 7.9–15.9 V (TPS61175) ───────
-    # Fed from COMP_5V_RAW (the LTC3124 5.02 V, not BAT_PROT): D ≈ 0.37–0.69
-    # over 7.9–15.9 V — well under the TPS61175 ~89 % DMAX.
+    # ── activate-rail boost: COMP_5V_RAW → ACTIVATE_HV 7.8–15.8 V (TPS61178) ───────
+    # Fed from COMP_5V_RAW (the LTC3124 5.02 V, not BAT_PROT): D ≈ 0.36–0.68
+    # over 7.8–15.8 V (TPS61178 VIN 2.7…20 V, VOUT 4.5…20 V).
     # OLD: fed from COMP_5V, 5→33 V is 85 % duty vs 88 % from a depleted cell
     # The boost POWER STAGE lives one tile up on ACTIVATION_INTERFACE
     # (top face): its 2.8 mm WE-PD inductor would force the thin
@@ -2701,60 +2747,76 @@ def _build_activation_array(d: Design) -> None:
     # the wires — safety topology unchanged.
     # (2026-11-20, user) the fire boost moved to power_board's TOP, next to the
     # COMP 5 V boost that feeds it: both tall boost stages face ONE gap
-    # (power↔compute); only ACTIVATE_HV (≤ 15.9 V, ≤ 0.24 A) runs down to the
+    # (power↔compute); only ACTIVATE_HV (≤ 15.8 V, ≤ 0.24 A; OLD: 15.9 V) runs down to the
     # cutter / matrix on activation_interface.
     BT_BOOST = "power_board"
-    boost = add_tps61175pwpr(d, ref="U_ACTIVATE_BOOST", board_tag=BT_BOOST)
-    # ACTIVATE_HV with EN low: the non-synchronous TPS61175 passes COMP_5V_RAW
-    # through L + diode, so the rail sits at ≈ 4.7 V in Ready (retained, user
-    # 2026-11-25): no wire current — the master P-FET, row P-FET and column
-    # N-FET are all open; only the bleed + monitor draw ≈ 90 µA.
-    _net(d, "COMP_5V_RAW").connect(boost.pin("VIN"))     # 3  (RAW side: keeps cutter ripple off the PMIC filter)
-    _net(d, "ACTIVATE_SW")    .connect(boost.pin("SW_1"))    # 1
-    _net(d, "ACTIVATE_SW")    .connect(boost.pin("SW_2"))    # 2
-    _net(d, "ACTIVATE_FB")    .connect(boost.pin("FB"))      # 9
-    for p in ("PGND_1", "PGND_2", "PGND_3", "AGND", "EP", "NC", "SYNC"):
-        _net(d, "GND")    .connect(boost.pin(p))
-    # EN = ACTIVATE_BOOST_EN (MP25 PG10, 100k pull-down): ACTIVATE_HV is up
-    # only around a cut (firmware enables it ≥ 5 ms before PARACHUTE_CUTTER_SET;
-    # 47 nF soft-start ≈ 4 ms) — the rail sits at the ≈ 4.7 V passthrough
-    # during handling and Ready (7.9–15.9 V only while EN is high), with no
-    # boost IQ through Ready.
-    # OLD: no 33 V during handling, no ~50 mWh/h of boost IQ + bleed through Ready
-    _net(d, "ACTIVATE_BOOST_EN").connect(boost.pin("EN"))      # 4
+    # (2026-11-28) heat sourcing rounds 36-38: TPS61178RNWR — synchronous 10 A
+    # boost, TJ −40…150 °C (125 °C recommended), VQFN-HR-13 3.0×3.5×1.0;
+    # Mouser + Digi-Key stocked. Integrated high-side FET → no Schottky;
+    # internal soft start → no SS cap; current limit by resistor.
+    # OLD: TPS61175PWPR (TA −40…85 °C, HTSSOP-14) + RB160VAM-40 Schottky
+    # (D_ACTIVATE) + 10 µH + 47 nF soft start + VFB 1.229 V divider.
+    boost = add_tps61178rnwr(d, ref="U_ACTIVATE_BOOST", board_tag=BT_BOOST)
+    # ACTIVATE_HV with EN low: the high-side FET's body diode passes
+    # COMP_5V_RAW through L, so the rail sits at ≈ 4.5 V in Ready (retained,
+    # user 2026-11-25): no wire current — the master P-FET, row P-FET and column
+    # N-FET are all open; only the bleed + monitor draw ≈ 90 µA. DISDRV (the
+    # optional load-disconnect FET drive) is left floating (DS).
+    _net(d, "COMP_5V_RAW").connect(boost.pin("VIN"))     # 12 (RAW side: keeps cutter ripple off the PMIC filter)
+    _net(d, "ACTIVATE_SW") .connect(boost.pin("SW"))     # 7
+    _net(d, "ACTIVATE_HV") .connect(boost.pin("VOUT"))   # 8
+    _net(d, "ACTIVATE_FB") .connect(boost.pin("FB"))     # 5
+    for p in ("PGND", "AGND"):
+        _net(d, "GND")     .connect(boost.pin(p))
+    # EN = ACTIVATE_BOOST_EN (MP25 PG10, 100k pull-down; the IC adds 800 kΩ):
+    # ACTIVATE_HV is up only around a cut (firmware enables it ≥ 10 ms before
+    # PARACHUTE_CUTTER_SET, FIRMWARE_RULES #45; internal pre-charge ≈ 2.6 ms +
+    # soft start ≈ 3.2 ms). OLD: ≥ 5 ms (TPS61175 47 nF soft start, rule #30)
+    _net(d, "ACTIVATE_BOOST_EN").connect(boost.pin("EN"))      # 11
     res_between(d, "ACTIVATE_BOOST_EN", "GND", "100k", ref="R_ACTIVATE_EN_PD", board_tag=BT_BOOST)
-    _net(d, "ACTIVATE_COMP")  .connect(boost.pin("COMP"))    # 8
-    _net(d, "ACTIVATE_FREQ")  .connect(boost.pin("FREQ"))    # 10
-    res_between(d, "ACTIVATE_FREQ", "GND", "174k", ref="R_ACTIVATE_FREQ", board_tag=BT_BOOST)  # ≈600 kHz (2026-11-21: 176k is not E96 → 174k, +1 %)
-    _net(d, "ACTIVATE_SS")    .connect(boost.pin("SS"))      # 5
-    cap_to_gnd(d, "ACTIVATE_SS", "47nF", ref="C_ACTIVATE_SS", board_tag=BT_BOOST, pin=boost.pin("SS"))
+    _net(d, "ACTIVATE_COMP")  .connect(boost.pin("COMP"))    # 4
+    # FREQ: T = 3 · 1.8 pF · R + 50 ns (DS Eq 2-3) → 174k ≈ 1.0 MHz.
+    _net(d, "ACTIVATE_FREQ")  .connect(boost.pin("FREQ"))    # 1
+    res_between(d, "ACTIVATE_FREQ", "GND", "174k", ref="R_ACTIVATE_FREQ", board_tag=BT_BOOST)
+    # ILIMIT: R(kΩ) = 745 / I(A) (DS Eq 1) → 187k ≈ 4.0 A typ (DS: min ≈ 1.6 A
+    # lower, ≈ 2.4 A; max ≈ 4.7 A) vs the ≈ 1.3 A operating peak below.
+    _net(d, "ACTIVATE_ILIM")  .connect(boost.pin("ILIMIT"))  # 3
+    res_between(d, "ACTIVATE_ILIM", "GND", "187k", ref="R_ACTIVATE_ILIM", board_tag=BT_BOOST)
+    # VCC: internal 6 V gate-drive regulator, "more than 1.0 µF" (DS §6) and
+    # ≥ 10 × C_BST (DS §9.2.4.4.5; TI's example 4.7 µF): 2.2 µF 50 V X7R 0603
+    # (the BOM's 2.2 µF line) keeps ≈ 1.9 µF at 6 V. BST: ≥ 0.1 µF X7R ≥ 10 V
+    # from BST to SW (DS §8.3.12).
+    # OLD: 1 µF (exactly at both minimums before DC bias — audit 2026-11-28)
+    _net(d, "ACTIVATE_VCC").connect(boost.pin("VCC"))        # 10
+    cap_to_gnd(d, "ACTIVATE_VCC", "2.2uF", ref="C_ACTIVATE_VCC", board_tag=BT_BOOST, pin=boost.pin("VCC"))
+    _net(d, "ACTIVATE_BST").connect(boost.pin("BST"))        # 13
+    cap_to_gnd(d, "ACTIVATE_BST", "100nF", ref="C_ACTIVATE_BST", gnd_net="ACTIVATE_SW",
+               board_tag=BT_BOOST, pin=boost.pin("BST"))
     cap_to_gnd(d, "COMP_5V_RAW", "22uF/HV", ref="C_ACTIVATE_IN", board_tag=BT_BOOST, pin=boost.pin("VIN"))
-    # L_ACTIVATE: Vishay IHLP-2020BZ-01 10 µH — Isat 4.0 A typ (20 % drop),
-    # heat rating 2.3 A (ΔT 40 K). In operation ≈ 0.9 A average / 1.2 A peak
-    # (3.8 W into 67 Ω at the 15.9 V maximum from the 5 V COMP_5V_RAW); only a
-    # max-limit TPS61175 (3.0 / 3.8 / 5.0 A) in overload exceeds Isat, and the
-    # composite core soft-saturates. At D ≤ 0.69 10 µH stays well above the
-    # TPS61175's 4.7 µH slope-compensation minimum (DS §7.3.1).
-    # OLD: ≈ 0.94 A average / 1.29 A peak (one 4 W sector at 33 V from 5 V), D ≈ 0.85
-    l_activate = add_ihlp2020bzer100m01(d, ref="L_ACTIVATE", board_tag=BT_BOOST)
-    _net(d, "ACTIVATE_SW") .connect(l_activate.pin("1"))   # marked start lead on SW (Coilcraft: lowest EMI)
+    # L_ACTIVATE: Würth WE-MAPI 4020 3.3 µH 74438356033 (DS §7.3 effective L
+    # 0.47…3.3 µH), the L_BOOST_COMP body and land. At 1 MHz from 5.0 V to
+    # 15.8 V / 0.24 A: D ≈ 0.68, I_L ≈ 0.77 A average, ripple ≈ 1.0 A → ≈ 1.3 A
+    # peak; ISAT 3.55 A (−10 % L) / 7.1 A (−30 %) (Würth DS 003.002): at the
+    # ≈ 4.7 A maximum current limit (fault / start-up only) L rolls off 10-30 %,
+    # inside TI's 20-35 % allowance. No vias or traces under it (Würth).
+    # OLD: "Isat 5.5 A" (distributor parametric)
+    # OLD: IHLP2020BZER100M01 10 µH (TPS61175 slope compensation wanted ≥ 4.7 µH)
+    l_activate = add_inductor_we_mapi_74438356033(d, ref="L_ACTIVATE", board_tag=BT_BOOST)
+    _net(d, "ACTIVATE_SW") .connect(l_activate.pin("1"))   # marked start lead on SW (lowest EMI)
     _net(d, "COMP_5V_RAW").connect(l_activate.pin("2"))
-    # 40 V / 1 A Schottky, TUMD2M 0.8 mm: 2.5× the 15.9 V cut rail, VF 0.49 V @ 0.7 A
-    d_activate = add_rb160vam_40(d, ref="D_ACTIVATE", board_tag=BT_BOOST)
-    _net(d, "ACTIVATE_SW").connect(d_activate.pin("A"))
-    _net(d, "ACTIVATE_HV").connect(d_activate.pin("K"))
     # FB — firmware-set cutter voltage: an MCP4725 I²C DAC (I2C2, 0x60)
-    # injects into FB through R3. VFB = 1.229 V (TPS61175 DS):
-    #   VOUT = 1.229·(1 + R1/R2 + R1/R3) − V_DAC·R1/R3
-    #        = 15.93 V − 2.439·V_DAC   (R1 261k, R2 27.4k, R3 107k)
-    # → 15.9 V (DAC 0 V) … 11.9 V (mid-scale = the DAC's factory EEPROM
-    # default, so an unprogrammed part comes up at the nominal) … 7.9 V
-    # (DAC 3.3 V). Hardware-bounded: no DAC code can leave 7.9–15.9 V. On the
-    # 25 µm × 30 mm nichrome wire (≈ 67 Ω) that is 0.12–0.24 A / 0.9–3.8 W
-    # (nominal 0.18 A / 2.1 W); fusing current ≈ 0.1 A. FB stays < 1 V with
-    # EN low (≈ 4.7 V passthrough), inside its 3 V abs max.
+    # injects into FB through R3. VREF = 1.198 V (TPS61178 DS):
+    #   VOUT = 1.198·(1 + R1/R2 + R1/R3) − V_DAC·R1/R3
+    #        = 15.83 V − 2.439·V_DAC   (R1 261k, R2 26.7k, R3 107k)
+    # → 15.8 V (DAC 0 V) … 11.8 V (mid-scale = the DAC's factory EEPROM
+    # default, so an unprogrammed part comes up at the nominal) … 7.8 V
+    # (DAC 3.3 V). Hardware-bounded: no DAC code can leave 7.8–15.8 V. On the
+    # 25 µm × 30 mm nichrome wire (≈ 67 Ω) that is 0.12–0.24 A / 0.9–3.7 W
+    # (nominal 0.18 A / 2.1 W); fusing current ≈ 0.1 A. R2 ∥ R3 = 21.4k
+    # (DS: low side ≤ 200k). FB stays < 1 V with EN low (≈ 4.5 V passthrough).
+    # OLD: R2 27.4k for the TPS61175's 1.229 V → 7.9–15.9 V
     res_between(d, "ACTIVATE_HV", "ACTIVATE_FB", "261k", ref="R_ACTIVATE_FB1", board_tag=BT_BOOST)
-    res_between(d, "ACTIVATE_FB", "GND",     "27.4k", ref="R_ACTIVATE_FB2", board_tag=BT_BOOST)
+    res_between(d, "ACTIVATE_FB", "GND",     "26.7k", ref="R_ACTIVATE_FB2", board_tag=BT_BOOST)
     from smash.parts.swaps_2026_11 import add_mcp4725a0t_e_ch
     dac = add_mcp4725a0t_e_ch(d, ref="U_ACTIVATE_DAC", board_tag=BT_BOOST)
     _net(d, "ACTIVATE_DAC").connect(dac.pin("VOUT"))
@@ -2763,12 +2825,18 @@ def _build_activation_array(d: Design) -> None:
     _net(d, "I2C2_SDA").connect(dac.pin("SDA")); _net(d, "I2C2_SCL").connect(dac.pin("SCL"))
     cap_to_gnd(d, "3V3", "100nF", ref="C_ACTIVATE_DAC", board_tag=BT_BOOST, pin=dac.pin("VDD"))
     res_between(d, "ACTIVATE_DAC", "ACTIVATE_FB", "107k", ref="R_ACTIVATE_FB3", board_tag=BT_BOOST)
-    # COMP RC — light load (the wire), loop non-critical; reuse known values.
-    res_between(d, "ACTIVATE_COMP", "ACTIVATE_COMP_C", "1.6k", ref="R_ACTIVATE_COMP", board_tag=BT_BOOST)
-    cap_to_gnd(d, "ACTIVATE_COMP_C", "220nF", ref="C_ACTIVATE_COMP", board_tag=BT_BOOST, pin=(boost.ref, None))
-    # Boost output ceramic — loop stability only (DS wants ≥ 4.7 µF out), NOT
-    # an activate reservoir: 3 × 4.7 µF 50 V X7R 0805 (1.25 mm), ≈ 2 µF each
-    # left at the 15.9 V maximum → ≈ 6 µF, above the TPS61175's ≥ 4.7 µF.
+    # COMP (DS §9.2.4.4, peak-current mode, GEA 195 µA/V, R_SENSE 0.083 Ω):
+    # at 15.8 V / 67 Ω the power-stage pole is ≈ 0.8 kHz with ≈ 6 µF out; for
+    # f_C ≈ 20 kHz (≪ f_SW/10, ≪ f_RHP/5 ≈ 65 kHz) R_C ≈ 13.3k and C_C =
+    # R_OUT·C_OUT / (2·R_C) ≈ 15 nF; C_P (ESR zero of ceramics) not needed.
+    # OLD: 1.6k + 220 nF (TPS61175)
+    res_between(d, "ACTIVATE_COMP", "ACTIVATE_COMP_C", "13.3k", ref="R_ACTIVATE_COMP", board_tag=BT_BOOST)
+    cap_to_gnd(d, "ACTIVATE_COMP_C", "15nF", ref="C_ACTIVATE_COMP", board_tag=BT_BOOST, pin=(boost.ref, None))
+    # Boost output ceramic — loop stability only, NOT an activate reservoir:
+    # 3 × 4.7 µF 50 V X7R 0805 (1.25 mm), ≈ 2 µF each left at the 15.8 V
+    # maximum → ≈ 6 µF; the COMP network above is sized for that (TI's
+    # 3 × 22 µF guidance is for its 3 A load; the wire takes ≤ 0.24 A).
+    # OLD: "above the TPS61175's ≥ 4.7 µF"
     for _k in (1, 2, 3):
         from smash.parts.passives import add_capacitor_tdk_c2012x7r1h475k125ac
         _c = add_capacitor_tdk_c2012x7r1h475k125ac(d, ref=f"C_ACTIVATE_OUT_{_k}", board_tag=BT_BOOST)
@@ -2776,7 +2844,7 @@ def _build_activation_array(d: Design) -> None:
 
     # ── bleed + HV monitor ─────────────────────────────────────────────
     res_between(d, "ACTIVATE_HV", "GND", "100k", ref="R_ACTIVATE_BLEED", board_tag=BT)
-    # HV monitor: ACTIVATE_HV × 11/111 → 0.78-1.58 V at the 7.9-15.9 V cut rail
+    # HV monitor: ACTIVATE_HV × 11/111 → 0.78-1.58 V at the 7.8-15.8 V cut rail
     # (≈ 0.47 V idle at ≈ 4.7 V) into the MP25 ADC.
     res_between(d, "ACTIVATE_HV", "ACTIVATE_CONFIRM", "100k",
                 ref="R_ACTIVATE_MON1", board_tag=BT)
@@ -2793,8 +2861,9 @@ def _build_activation_array(d: Design) -> None:
         _net(d, "ACTIVATE_HV").connect(unlock.pin(sp))      # source = the cutter rail
     _net(d, "PARACHUTE_CUTTER_ACTIVATE_G").connect(unlock.pin("G"))
     # gate divider: ACTIVATE_HV ─100k─ G ─22k─ (NX7002 drain). Armed → V_GS = −0.82 × rail:
-    # −6.5 V at the 7.9 V low end (BUK6D120 V_GS(th) down to −3.2 V; R_DS(on) is
-    # specified at −4.5 / −10 V) … −13 V at 15.9 V (inside ±20 V). Disarmed → V_GS = 0.
+    # −6.4 V at the 7.8 V low end (BUK6D120 V_GS(th) down to −3.2 V; R_DS(on) is
+    # specified at −4.5 / −10 V) … −13 V at 15.8 V (inside ±20 V). Disarmed → V_GS = 0.
+    # OLD: −6.5 V at 7.9 V … 15.9 V (TPS61175 rail)
     res_between(d, "ACTIVATE_HV", "PARACHUTE_CUTTER_ACTIVATE_G", "100k", ref="R_PARACHUTE_CUTTER_ACTIVATE_H", board_tag=BT)
     res_between(d, "PARACHUTE_CUTTER_ACTIVATE_G", "PARACHUTE_CUTTER_ACTIVATE_GD", "22k", ref="R_PARACHUTE_CUTTER_ACTIVATE_L", board_tag=BT)
     q_unlock = add_nx7002ak_215(d, ref="Q_PARACHUTE_CUTTER_ACTIVATE_LS", board_tag=BT)
@@ -2826,7 +2895,7 @@ def _build_activation_array(d: Design) -> None:
             _net(d, "PARACHUTE_CUTTER_ACTIVATE").connect(q.pin(sp))
         _net(d, f"{row}_G").connect(q.pin("G"))
         # gate divider off the PFET's own source: V_GS = −0.82 × rail on
-        # (−6.5…−13 V over 7.9-15.9 V), 0 V off — as the master
+        # (−6.5…−13 V over 7.8-15.8 V), 0 V off — as the master
         res_between(d, "PARACHUTE_CUTTER_ACTIVATE", f"{row}_G", "100k",
                     ref=f"R_ACT_ROW{r}_H", board_tag=BT)
         res_between(d, f"{row}_G", f"{row}_GD", "22k", ref=f"R_ACT_ROW{r}_L", board_tag=BT)
@@ -2839,7 +2908,7 @@ def _build_activation_array(d: Design) -> None:
         # SSM3K339R: R_DS(on) guaranteed at V_GS 2.5 V (238 mΩ) — fully on at the
         # fin MCU's 3.3 V gate for the ≤ 0.24 A burn (the 60 V NX7002AK is only
         # specified at 5 V and could current-limit below the wire current).
-        # 40 V: unselected columns float up to the ≤ 15.9 V cutter rail.
+        # 40 V: unselected columns float up to the ≤ 15.8 V cutter rail (OLD: 15.9 V).
         q = add_ssm3k339r(d, ref=f"Q_ACT_COL{c}", board_tag=BT)
         _net(d, f"ACT_COL_{c}").connect(q.pin("3"))
         _net(d, "GND").connect(q.pin("2"))
@@ -2959,7 +3028,7 @@ def build_camera_module(d: Design) -> None:
     # GPIO0-3 (G1, F1, E1, D1): fail-safe inputs at reset, unused → NC.
     # (2026-11-21) local 27 MHz DSC1001 at the sensor's 1.8 V IO rail (the
     # MP25 clock was 3.3 V); keeps a 27 MHz clock off the LDS.
-    ycam = add_dsc1001ci1_027_0000(d, ref="Y_CAM_EXTCLK", board_tag=CT)
+    ycam = add_dsc1001cl1_027_0000(d, ref="Y_CAM_EXTCLK", board_tag=CT)   # (2026-11-28) L = −40…105 °C; OLD: DSC1001CI1
     _net(d, "COMP_1V8")  .connect(ycam.pin("1"))     # STANDBY# tied high
     _net(d, "GND")       .connect(ycam.pin("2"))
     _net(d, "CAM_EXTCLK").connect(ycam.pin("3"))
@@ -2990,7 +3059,7 @@ def build_camera_module(d: Design) -> None:
 def _add_ir_service_link(d: Design, board_tag: str, sfx: str = "",
                          dnp: bool = False) -> None:
     """IR service-link pair on `board_tag`'s nose-facing TOP face: D_IR_TX
-    (VSMB1940X01 940 nm emitter + its tile-local drive loop off BAT_PROT) and
+    (VSMB1940ITX01 940 nm emitter + its tile-local drive loop off BAT_PROT) and
     D_IR_WAKE (VBPW34FAS photodiode, cathode on the shared IR_WAKE wake net).
 
     (2026-11-18, user: "IR in every config") One copy per nose payload —
@@ -3001,14 +3070,14 @@ def _add_ir_service_link(d: Design, board_tag: str, sfx: str = "",
     diode looks out through a light pipe moulded into the cup nose (kept out
     of the black, IR-opaque potting — smash.export.cup_noses)."""
     first = len(d.chips)
-    # D_IR_TX — VSMB1940X01 940 nm emitter, the TX half of the service link
+    # D_IR_TX — VSMB1940ITX01 940 nm emitter (OLD: VSMB1940X01), the TX half of the service link
     # (15 ns die → kbps–MHz OOK; the wand's receiver sets the rate). The
     # drive loop is TILE-LOCAL off BAT_PROT (alive in every state):
     # BAT_PROT → LED → 2× 27 Ω 0603 → SSM3K35CTC (Q_IR_TX) → GND. BAT_PROT
     # spans ≈ 2.3–3.4 V on the shelf-diode rail (3.0–4.07 V pack − 0.7 V), up
     # to ≈ 4.1 V driven and ≈ 4.8 V on the fixture, so with the ≈ 1.6 V
     # LED + FET drop implied by the old figures the current runs ≈ 13–60 mA
-    # (≈ 0.1 W in each 27 Ω at 60 mA if held — firmware must cap
+    # (≈ 0.1 W in each 27 Ω at 60 mA if held — firmware must cap (FIRMWARE_RULES #51)
     # continuous-ON dwell; I_FM abs-max 200 mA). Only the logic-level gate
     # net IR_TX crosses the backbone (→ WBA PA6, 3 joints): the WBA keys
     # the emitter from Standby with the MP25 dark, so a wand session — or
@@ -3019,7 +3088,7 @@ def _add_ir_service_link(d: Design, board_tag: str, sfx: str = "",
     # never ECM-absorbed — it feeds the LED current edges at the end of the rail).
     # OLD: BSS138, 0402 resistors; ≈ 44 mA @ 4 V driven rail / ≈ 31 mA @ 3.3 V
     # shelf-diode rail, ~26 mW per 0402 @ 50 % duty
-    tx = add_vsmb1940x01(d, ref=f"D_IR_TX{sfx}", board_tag=board_tag)
+    tx = add_vsmb1940itx01(d, ref=f"D_IR_TX{sfx}", board_tag=board_tag)   # (2026-11-28) −40…105 °C; OLD: VSMB1940X01
     _net(d, "BAT_PROT").connect(tx.pin("A"))
     _net(d, f"IR_TX_K{sfx}") .connect(tx.pin("K"))
     res_between(d, f"IR_TX_K{sfx}", f"IR_TX_M{sfx}", "27",
@@ -3169,8 +3238,8 @@ def build_usb_nose(d: Design) -> None:
 # abs max; what stays unverified is the power-DMOS body diode taking the
 # ≈30 A, ns-wide peak → cover the 16 phase contacts in the ESD qualification
 # test); EXT_CAN by D_CAN_TVS
-# (PESD2CANFD24V-QB, in the same pocket);
-# EXT_VIN by D_EXT_VIN_TVS (PESD2CANFD24V, on power_board); JUMP_PAD / VDD_SENSE / the cutter pads by
+# (ESDCAN24YXAFHTRB, in the same pocket);
+# EXT_VIN by D_EXT_VIN_TVS (ESDCAN24YXAFHTRB, on power_board); JUMP_PAD / VDD_SENSE / the cutter pads by
 # their series resistors.
 _ESD_LINES = {
     "companion_compute": ("BOOT0", "COMP_SWDCLK", "COMP_SWDIO", "GPIO_EXT_0",
@@ -3381,10 +3450,12 @@ def build_flight_board(d: Design, board_tag: str = "flight_board",
     cap_to_gnd(d, "EXT_CAN_SPLIT", "4.7nF", ref="C_EXT_CAN_SPLIT", board_tag=_CAN_TAG)
     # CAN bus ESD clamp where the lanes enter the tower: the TJA1462 is rated
     # ±6 kV IEC 61000-4-2 on CANH/CANL (DS Table 6) and the bus reaches the
-    # exposed aft crown. PESD2CANFD24V-QB: 23 kV contact, 6 pF, 24 V standoff,
-    # 0.5 mm DFN in the floor plate's pocket on aft_end's top (_PIEZO_POCKET_REFS).
-    from smash.parts.protection import add_pesd2canfd24v_qbz
-    can_tvs = add_pesd2canfd24v_qbz(d, ref="D_CAN_TVS", board_tag="aft_end_board")
+    # exposed aft crown. ROHM ESDCAN24YXAFHTRB: 15 kV contact, 3.5 pF, 24 V
+    # standoff, 0.45 mm DFN1010 in the floor plate's pocket on aft_end's top
+    # (_PIEZO_POCKET_REFS).
+    # OLD: Nexperia PESD2CANFD24V-QBZ (23 kV, 6 pF, DFN1110D-3; 0 stock, round 42)
+    from smash.parts.protection import add_esdcan24yxafhtrb
+    can_tvs = add_esdcan24yxafhtrb(d, ref="D_CAN_TVS", board_tag="aft_end_board")
     _net(d, "EXT_CAN_P").connect(can_tvs.pin("1"))
     _net(d, "EXT_CAN_N").connect(can_tvs.pin("2"))
     _net(d, "GND").connect(can_tvs.pin("3"))
@@ -3536,7 +3607,8 @@ def build_power_board(d: Design) -> None:
       - 3× TLM-1520HPM/S cells via CellAttach pads + 200 mΩ iso resistors
       - Q_ISO nanopower ideal-diode reverse-block (BAT_RAW → BAT_PROT;
         replaces the TPS25940 eFuse — kills the ~10 µA shelf floor)
-      - TPS61175 boost reg (REG_IN_MAIN → COMP_5V ≈ 5.03 V, feeds PMIC + fins)
+      - LTC3124 boost reg (REG_IN_MAIN → COMP_5V ≈ 5.03 V, feeds PMIC + fins;
+        OLD: TPS61175)
       - STPMIC25APQR PMIC (COMP_5V → 0V9 / 1V8 / 1V2 / 2V8 / VPP 2.5 rails)
       (the separate companion-3V3 LDO is gone — the single 3V3 rail from
        wakeup_board now feeds the companion's 3.3 V loads too)
@@ -3619,7 +3691,7 @@ def build_power_board(d: Design) -> None:
     # fins) — and its own sum was off ×1000 (24 A × 10 ms = 240 mC, not µC;
     # 940 µF could hold that for ~40 µs). Now every heavy load sits behind a
     # boost/regulator with its own storage (fins + PMIC on COMP_5V_RAW, cutter
-    # on the TPS61175 7.9-15.9 V boost off COMP_5V_RAW (OLD: "the 33 V boost"),
+    # on the TPS61178 7.8-15.8 V boost off COMP_5V_RAW (OLD: "the 33 V boost"),
     # PA on XV_5V); BAT_RAW only needs low impedance for
     # sub-100 µs edges. A ~4 A coincident step settles at ~0.5 V droop set by
     # the cells' source R (3 × (R_cell + 200 mΩ)) whatever the capacitance; the
@@ -3939,7 +4011,8 @@ def build_power_board(d: Design) -> None:
     # floating). The internal pull-ups give a clean high — PONKEYn to VIN
     # (an external 3V3 pull-up fought it into the 0.7·VIN undefined zone),
     # WAKEUPn to VINTLDO (≤ 2 V; a 3V3 pull-up exceeded its input range).
-    # WAKEUPn keeps its debug castellation (pull low to wake).
+    # WAKEUPn has no castellation (power_board has no free edge): pull it low
+    # at the pin to wake. OLD: "keeps its debug castellation" (removed 2026-11-25)
     _net(d, "PMIC_WAKEUP") .connect(pmic.pin("WAKEUPN"))
 
     # PWRCTRL pull-downs (safe-default off)
@@ -4106,17 +4179,18 @@ def build_power_board(d: Design) -> None:
     res_between(d, "EXT_EFUSE_ILIM", "GND", "88.7k", ref="R_EFUSE_ILIM", board_tag="power_board")   # ≈ 1.0 A (DS 0.90-1.07)
     cap_to_gnd(d, "EXT_EFUSE_DVDT", "22nF", ref="C_EFUSE_DVDT", board_tag="power_board")         # 1 µA × 11.9 / 22 nF ≈ 0.54 V/ms
     cap_to_gnd(d, "EXT_VIN_D", "100nF", ref="C_EFUSE_IN", board_tag="power_board", pin=ef.pin("IN_1"))
-    # ESD at the contact: BIDIRECTIONAL 24 V (PESD2CANFD24V-QB, both channels
+    # ESD at the contact: BIDIRECTIONAL 24 V (ESDCAN24YXAFHTRB, both channels
     # on EXT_VIN, the CAN TVS's part) so that NOTHING on the contact dies inside
     # one envelope: −24…+20 V DC of either polarity is survived by every part
     # (this diode, D_EXT_IN 400 V, the eFuse 20 V behind it, the 0.32× gate
-    # dividers −7.7…+6.4 V); above +20 V the eFuse is the first casualty. Its 33 V
-    # ESD clamp is ns-long and lands on the eFuse's 100 nF behind D_EXT_IN
+    # dividers −7.7…+6.4 V); above +20 V the eFuse is the first casualty. Its ≤ 35 V
+    # ESD clamp (1 A, 8/20 µs) is ns-long and lands on the eFuse's 100 nF behind D_EXT_IN
     # (an 8 kV / 150 pF strike ≈ 12 V of rise there). On power_board next to
     # D_EXT_IN: every part on EXT_VIN is there (nothing taps the lane on the
-    # way up), and the aft floor pocket has no room for its 1.1 × 1.0 mm.
-    from smash.parts.protection import add_pesd2canfd24v_qbz
-    tvs_ext = add_pesd2canfd24v_qbz(d, ref="D_EXT_VIN_TVS", board_tag="power_board")
+    # way up), and the aft floor pocket has no room for its 1.0 × 1.0 mm.
+    # OLD: PESD2CANFD24V-QB (0 stock, round 42)
+    from smash.parts.protection import add_esdcan24yxafhtrb
+    tvs_ext = add_esdcan24yxafhtrb(d, ref="D_EXT_VIN_TVS", board_tag="power_board")
     _net(d, "EXT_VIN").connect(tvs_ext.pin("K1"))
     _net(d, "EXT_VIN").connect(tvs_ext.pin("K2"))
     _net(d, "GND")    .connect(tvs_ext.pin("CC"))
@@ -4474,17 +4548,24 @@ def build_wakeup_board(d: Design) -> None:
     # OLD: TPS7A02 (25 nA IQ) upstream of the wake-gated eFuse; loads WBA55
     # + H3LIS + ST25DV VCC + TLV3691 ≈ 17 µA; Standby ~320 µA (26 d) →
     # ~28 µA (~10 months on the 1-cell pack); sited beside the WBA + Hall.
-    aon = add_s1318d33_a4t2u4(d, ref="U_AON_LDO", board_tag=_ACT_TAG)   # (2026-11-22) HSNT-4 0.4 mm   # (2026-11-22) sourcing swap, availability/decisions.csv   # (2026-11-20) X2SON 0.4 mm
-    _net(d, "BAT_RAW").connect(aon.pin("IN"))
+    # (2026-11-28, user) heat sourcing round 39: STLQ020C33R (ST, −40…125 °C,
+    # Iq 0.3 µA, SC-70-5 1.0 mm; Mouser / Farnell / Digi-Key, Malaysia/Italy).
+    # This rail feeds the WBA55 wake MCU, so it gets a 125 °C part even though
+    # it doesn't move the hot end. It is OFF on the shelf (AON_EN pulled low),
+    # so the higher Iq costs only Ready / descent; shelf life is set by the
+    # always-on U_TMR_LDO (stays S-1318D33) + the TMR switch.
+    # OLD: S-1318D33-A4T2U4 (Topr −40…85 °C, HSNT-4 0.4 mm, IN/OUT/EN/GND/EP)
+    aon = add_stlq020c33r(d, ref="U_AON_LDO", board_tag=_ACT_TAG)
+    _net(d, "BAT_RAW").connect(aon.pin("VIN"))
     _net(d, "GND")    .connect(aon.pin("GND"))
-    _net(d, "GND")    .connect(aon.pin("EP"))     # heat sink → GND (DS)
+    _net(d, "GND")    .connect(aon.pin("NC"))     # DS: NC may be tied to GND
     _net(d, "AON_EN") .connect(aon.pin("EN"))
-    # S-1318 D type has no ON/OFF pull-down (the XC6504's "floats = OFF"
-    # was internal) → 10 MΩ external (0.33 µA, only while AON is on).
+    # STLQ020 EN must not float (DS) and the latch only drives it high →
+    # 10 MΩ external pull-down (0.33 µA, only while AON is on).
     res_between(d, "AON_EN", "GND", "10M", ref="R_AON_EN_PD", board_tag=_ACT_TAG)
-    _net(d, "3V3_AON").connect(aon.pin("OUT"))
-    cap_to_gnd(d, "BAT_RAW", "1uF", ref="C_AON_IN",  board_tag=_ACT_TAG, pin=aon.pin("IN"))
-    cap_to_gnd(d, "3V3_AON", "1uF", ref="C_AON_OUT", board_tag=_ACT_TAG, pin=aon.pin("OUT"))
+    _net(d, "3V3_AON").connect(aon.pin("VOUT"))
+    cap_to_gnd(d, "BAT_RAW", "1uF", ref="C_AON_IN",  board_tag=_ACT_TAG, pin=aon.pin("VIN"))
+    cap_to_gnd(d, "3V3_AON", "1uF", ref="C_AON_OUT", board_tag=_ACT_TAG, pin=aon.pin("VOUT"))
 
     # AON-EN latch — third instance of the wake pattern: Q_AON_EN raises
     # EN to BAT_RAW when a wake source (jumpstart / TMR shelf ear via
@@ -4658,7 +4739,7 @@ def build_wakeup_board(d: Design) -> None:
     # (HSEBYP=1 in RCC_CR; no crystal feedback path).
     # On 3V3 (Ready only): BLE runs only in Ready; in Standby the WBA clocks
     # from HSI/LSE and this oscillator (6-7 mA running) is unpowered.
-    hse_osc = add_dsc1001ci5_032_0000(d, ref="Y_WBA_HSE", board_tag=BTAG)
+    hse_osc = add_dsc1001cl5_032_0000(d, ref="Y_WBA_HSE", board_tag=BTAG)   # (2026-11-28) L = −40…105 °C; OLD: DSC1001CI5-032
     _net(d, "3V3")        .connect(hse_osc.pin("1"))  # STANDBY# tied VDD
     _net(d, "GND")        .connect(hse_osc.pin("2"))
     _net(d, "WBA_HSE_OSC").connect(hse_osc.pin("3"))  # OUT (3.3 V CMOS)
@@ -4953,7 +5034,7 @@ def _prime_power_rails(d: Design) -> None:
     d.add_clock_net("WBA_HSE_IN",   frequency_hz=32_000_000)  # DSC1001 32 MHz → WBA55 OSC_IN
     d.add_clock_net("COMP_HSE_IN",  frequency_hz=40_000_000)  # DSC1001 40 MHz → MP25 OSC_IN (HSE)
     d.add_clock_net("COMP_LSE_IN",  frequency_hz=32_768)      # SiT1630 32.768 kHz → MP25 OSC32_IN (LSE)
-    d.add_clock_net("CAM_EXTCLK",   frequency_hz=27_000_000)  # DSC1001CI1 27 MHz → VB1943 EXTCLK (12-50 MHz)
+    d.add_clock_net("CAM_EXTCLK",   frequency_hz=27_000_000)  # DSC1001CL1 27 MHz → VB1943 EXTCLK (12-50 MHz)
 
 
 # ── board configurations ───────────────────────────────────────────────
@@ -6177,10 +6258,12 @@ def _mark_preplace_keepouts(d: Design, boards: dict) -> None:
                 continue
             x, y = e.position_mm
             h = 3.625 + 0.35         # (2026-11-22) IHLP-2020 courtyard ±3.625 (was XGL5020 ±3.27) + packer margin
+            # (2026-11-28) both inductors are now WE-MAPI 4020 (4.1 × 4.1 × 2.1): the
+            # IHLP-sized zone is kept (conservative; the compute bottom is locked)
             cb.geometry.keepouts.append(Keepout(
                 polygon=[(x - h, y - h), (x + h, y - h), (x + h, y + h), (x - h, y + h)],
                 layers=("B.Cu",), scope="component", tag="tall_zone",
-                note=f"over {_ref} (power_board top, 2.8 mm)"))
+                note=f"over {_ref} (power_board top, 2.1 mm)"))
     # (2026-11-20, user) …revised: parts may use the ceiling outside the
     # holder's edge-ring band and clear of the cells' + pin joints (plain
     # keepouts; the packer only knows axis-aligned rects → 1 mm squares). The
@@ -6574,7 +6657,7 @@ def _empty_aft_end_top(d) -> int:
     for c in d.chips:
         ref = getattr(c, "ref", "")
         if (getattr(c, "board_tag", None) == "aft_end_board"
-                and not ref.startswith(("TP_", "P_ACT", "J_CAST_", "P_CELL_", "D_ACT_WIRE_"))
+                and not ref.startswith(("TP_", "P_ACT", "J_CAST_", "J_RIB_", "P_CELL_", "D_ACT_WIRE_"))
                 and ref not in _PIEZO_POCKET_REFS):
             c.board_tag = "activation_interface"
             n += 1
@@ -6803,7 +6886,7 @@ def _check_gap_hardware_clearance(panel, boards: dict) -> list:
             for p in b.chip_placements:
                 c = p.item
                 if p.face != face or getattr(c, "manf_pn", None) in (
-                        "CASTELLATIONS", "LGA_lands"):
+                        "CASTELLATIONS", "LGA_lands", "RIB_JOINT"):
                     continue
                 # copper-only parts (explicit 0 mm height, e.g. the embedded
                 # health coil) occupy no volume in the gap — nothing to collide.
@@ -7192,6 +7275,8 @@ def _generate_config(name: str, board_set: set[str]) -> None:
     _cfg_contract, _cast = place_castellations(
         d, panel, boards, connect=lambda net, pin: _net(d, net).connect(pin),
         contract=ref.get("castellations"))
+    # copper alignment / heat rib: plated GND half-slot on every stack board
+    place_rib_joints(d, panel, boards, connect=lambda net, pin: _net(d, net).connect(pin))
     # (2026-11-15) No branch-flex launch strips: the QPD / camera links run on
     # the LDS nose cone from castellations (_CONE_EXITS → castellation contract).
     _apply_companion_reference_layout(d, boards)
@@ -7400,6 +7485,8 @@ def main() -> int:
     _cast_contract, _cast = place_castellations(
         d, panel, boards, connect=lambda net, pin: _net(d, net).connect(pin),
         cone_exits=_CONE_EXITS)
+    # copper alignment / heat rib: plated GND half-slot on every stack board
+    place_rib_joints(d, panel, boards, connect=lambda net, pin: _net(d, net).connect(pin))
     # Lane budget under both policies (layout-EE ask: one lane per signal).
     from smash.parts.castellations import lane_budget
     for _pol, _b in lane_budget(d, panel, boards, cone_exits=_CONE_EXITS).items():

@@ -1,0 +1,70 @@
+{
+  "part": "TPS61178RNWR",
+  "datasheet": "TI TPS61178 SLVSDA7E (Aug 2019)",
+  "extracted": "2026-11-28 by Claude — values cite the datasheet; spot-check before trusting (heat sourcing 2026-11-28 (availability/decisions.csv))",
+  "supplies": [
+    {
+      "pins": [
+        "VIN"
+      ],
+      "min_v": 2.7,
+      "max_v": 20,
+      "abs_max_v": 23,
+      "ref": "§7.3 Recommended Operating Conditions (VIN 2.7-20 V); §7.1 Absolute Maximum Ratings (VIN -0.3 to 23 V)"
+    }
+  ],
+  "io": [
+    {
+      "pins": [
+        "EN"
+      ],
+      "domain": "VIN",
+      "abs_max_over_domain_v": null,
+      "abs_max_v": 23,
+      "ref": "§7.1 (EN -0.3 to 23 V)"
+    },
+    {
+      "pins": [
+        "SW",
+        "VOUT"
+      ],
+      "domain": "VIN",
+      "abs_max_over_domain_v": null,
+      "abs_max_v": 23,
+      "ref": "§7.1 (SW, VOUT -0.3 to 23 V); VOUT 4.5-20 V per §7.3; OVP 21 V typ"
+    },
+    {
+      "pins": [
+        "VCC",
+        "FB",
+        "COMP",
+        "FREQ",
+        "ILIMIT"
+      ],
+      "domain": "VIN",
+      "abs_max_over_domain_v": null,
+      "abs_max_v": 7,
+      "ref": "§7.1 (VCC, FB, COMP, FREQ/SYNC, ILIMIT -0.3 to 7 V)"
+    },
+    {
+      "pins": [
+        "BST"
+      ],
+      "domain": "SW",
+      "abs_max_over_domain_v": 7,
+      "abs_max_v": 30,
+      "ref": "§7.1 (BST −0.3 to SW + 7 V; SW ≤ 23 V)"
+    }
+  ],
+  "open_drain": [],
+  "required": [
+    {
+      "what": "Effective inductance 0.47-3.3 µH; FREQ/SYNC must not float; VCC > 1.0 µF and ≥ 10 × C_BST (§9.2.4.4.5); BST ≥ 0.1 µF X7R ≥ 10 V to SW; low-side FB resistance ≤ 200 kΩ",
+      "ref": "§6 Pin Functions; §7.3; §8.3.12"
+    },
+    {
+      "what": "R_LIMIT (kΩ) = 745 / I_LIMIT (A); minimum current limit ≈ 1.6 A below typical",
+      "ref": "§8.3.5 Eq 1; §9.2.3"
+    }
+  ]
+}

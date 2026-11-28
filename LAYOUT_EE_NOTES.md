@@ -76,7 +76,7 @@ radar / QPD), 39.7 mm with the camera nose.
   **User.Comments**, both faces: the band r 9.0–14.5 mm). The power↔compute gap
   is 3.0 mm only if every facing pair of parts totals ≤ 2.7 mm. Inside the
   band, power_board top may carry parts up to 2.1 mm (L_BOOST_COMP,
-  L_BOOST_COMP_B 2.1, L_ACTIVATE 2.0) and
+  L_BOOST_COMP_B, L_ACTIVATE 2.1) and
   companion_compute bottom keeps to ≤ 0.6 mm. Outside the band, power_board top
   stays ≤ 1.75 mm (the compute bottom's 0.95 mm MPU/DDR decoupling sits within
   r 8.6). **The spacer is designed to 3.0 mm**: the parts as delivered still sit
@@ -107,16 +107,15 @@ radar / QPD), 39.7 mm with the camera nose.
 - **Land patterns follow the manufacturers' recommendations** where the
   library footprint differed (`smash/parts/lands.py`, one datasheet reference
   per part): AWR1843 Ø0.40 NSMD balls (0.40 mm between balls), SOT23 FETs,
-  TPS62822, LP5907, LTC3124, MCP9808, ADF4351, DSC1001, SiT1533 and LR2021
-  lands trimmed to the datasheet; TPS61175 thermal pad and PNS40010
-  lands enlarged to the datasheet.
+  TPS62822, LP5907, LTC3124, MCP9808, ADF4351, DSC1001 3.2 × 2.5 and LR2021
+  lands trimmed to the datasheet; PNS40010 lands enlarged to the datasheet.
 - **Pre-routed copper is a starting point**: castellation escape stubs (0.4 mm
   on power nets), the LDS sleeve bus of signal lanes (power rails are NOT in
   the dev-board bus: route them as pours per their net class), and the
   activation_interface reference
   routing (an imported reference layout). ⚠ That reference routing came
   from Freerouting with ONE rule (100 µm / 75 µm, 0.45/0.20 via) — all nets at
-  4 mil including ACTIVATE_HV (≤ 15.9 V) and BAT_RAW: **re-route those nets to
+  4 mil including ACTIVATE_HV (≤ 15.8 V) and BAT_RAW: **re-route those nets to
   their net class before fab.**
 - **Net classes** (`NET_CLASSES.md`, also loaded in every `.kicad_pro` under
   Board Setup → Net Classes, assigned per net): layer plan (In1 / In3 / In6
@@ -128,7 +127,7 @@ radar / QPD), 39.7 mm with the camera nose.
   have the fab tune them; the inner layers give ≈ 39 Ω at 0.125 mm, so keep
   impedance-controlled runs outside), DDR length matching (DQ/DM to DQS ±1.42 mm, A/C to
   CK ±3.55 mm, DQS to CK ±12.07 mm), RF / clock / high-impedance analog / HV
-  (0.13 mm, cutter rail ≤ 15.9 V) / pack-current classes. Inner copper is 18 µm: carry the
+  (0.13 mm, cutter rail ≤ 15.8 V) / pack-current classes. Inner copper is 18 µm: carry the
   pack path on outer-layer pours.
 - **Decoupling map** (`DECOUPLING_MAP.csv`): every capacitor with the IC pin it
   serves and its distance rule (≤ 220 nF within 1.5 mm of the pin, ≤ 4.7 µF
@@ -155,10 +154,43 @@ radar / QPD), 39.7 mm with the camera nose.
   runs up the stack, through its aft castellation), the cell − pin PTHs and + wire pads
   (P_CELL_PIN_NEG1-3, P_CELL_WIRE_POS1-3, under the bore grooves), radar AoP,
   MP25 reference placement on companion_compute.
-- **Assembly datums:** every board has a 1.2 × 1.0 mm **rim notch at 285°**
-  (Edge.Cuts; the sleeve's internal rib keys it) and the Ø3.0 potting hole at
-  135°, r 13 (the assembly fixture's pin runs through it) — keep copper, parts
-  and silk clear of the notch, and don't move either feature.
+- **Assembly datums + heat rib:** every board has a **plated GND half-slot at
+  0°** (`J_RIB_<board>`: an oval PTH slot 2.0 × 3.4 mm centred on the outline,
+  so the outline route leaves a 1.0 mm deep plated notch, 3.4 mm wide at the
+  rim) — the sleeve's copper rib keys it and is soldered into it, so it is the
+  board's main heat exit: tie it to the GND planes with a solid, wide
+  connection (no thermal relief) and keep other copper, parts and silk clear
+  of it. The castellations keep ±7.9° clear of 0°. The Ø3.0 potting hole at
+  135°, r 13 (the assembly fixture's pin runs through it) stays; don't move
+  either feature.
+- **Castellations at the 0° rib**: BAT_PROT 8.1°, SYS_I2C_SCL 332.9°,
+  SYS_I2C_SDA 24.4°, BOOT0 335.6°, COMP_OUT 27.1°; on aft_end_board also
+  MP25_CONSOLE_RX 330.2° and NRST 29.8°. The routed wakeup_board /
+  companion_compute / radar_module need these escapes re-routed.
+- **Footprints that differ from the routed boards:**
+  - companion_compute: U_NAND_A / U_NAND_B are Micron AAT T-PBGA-24 6 × 8
+    (1.0 mm pitch, A1 depopulated; only B2-B4, C2, C4, D2-D4 are wired, the
+    outer ring is NC, so every signal escapes between outer balls on the top
+    layer). U_NAND_B is rotated 90° at (3.37, −9.35) so its courtyard clears
+    U_DDR and U_MPU. Y_MPU_HSE is a Microchip CDFN 2.5 × 2.0 (portrait,
+    Microchip land). Y_MPU_LSE (SiT1630AE-H6) uses SiTime's 2012 land: end
+    pads 0.4 × 1.4 at ±0.8 mm, centre pads 0.2 × 0.4.
+  - radar_module: Y_AWR_HSE (DNP) takes the Microchip 2520 land.
+  - power_board: the cutter boost U_ACTIVATE_BOOST is a TPS61178 (TI RNW0013A
+    VQFN-HR 3.0 × 3.5; pads 6-8 are solder-mask-defined bars, no exposed pad)
+    with R_ACTIVATE_ILIM, R_ACTIVATE_FREQ, C_ACTIVATE_VCC (2.2 µF at pin 10),
+    C_ACTIVATE_BST (BST to SW, at pins 13 / 7) and R_ACTIVATE_COMP +
+    C_ACTIVATE_COMP; ACTIVATE_BST is in the HV class with ACTIVATE_SW.
+    L_ACTIVATE (3.3 µH) is a Würth WE-MAPI 4020 on the L_BOOST_COMP land
+    (4.1 × 4.1 × 2.1). Würth: no vias and no traces under L_ACTIVATE,
+    L_BOOST_COMP or L_BOOST_COMP_B.
+  - wakeup_board: U_AON_LDO is an STLQ020C33R in SC-70-5 (1.10 mm max).
+  - power_board and aft_end_board: D_EXT_VIN_TVS and D_CAN_TVS are ROHM
+    ESDCAN24YXAFHTRB in DFN1010-3W (1.0 × 1.0 × 0.45; pins 1-2 on one edge at
+    0.65 mm, the common pad 3 on the other).
+  - Same land as on the routed boards: U_DDR, U_AWR_FLASH (WSON 6×5 with
+    exposed pad), Y_CAM_EXTCLK, Y_WBA_HSE, D_IR_TX*, and the 0603 4.7 µF /
+    10 µF and 0805 22 µF caps.
 - **Missing 3D models** are deliberately not faked (see FOOTPRINT_REVIEW.md):
   please pull them from the vendor site where needed.
 - The aft_end **health-coil spiral** (In2.Cu / In3.Cu, r 13-15.5 mm) is
@@ -169,38 +201,38 @@ radar / QPD), 39.7 mm with the camera nose.
 
 ## 3. Board-specific notes
 
-- **Debug castellations (radar_module, wakeup_board, companion_compute)**:
+- **Debug castellations (radar_module, activation_interface)**:
   board-local debug nets on castellation pads of their own board, numbered
   after the lane pads. No sleeve lane faces them (open in the tower); on the
   dev board each one's escape stub ends on a Ø2 test point (TP_DEV_DBG_<net>).
   Route each as a plain trace from the pin to its pad; short stubs are fine.
+  wakeup_board, power_board and companion_compute have none (no free edge):
+  probe their local nets on component pads (BRING_UP.md).
 
-  | Board | Net | From (pin) | Sleeve angle |
+  | Board | Net | From | Sleeve angle |
   |---|---|---|---|
-  | radar_module | AWR_TCK | U_AWR T3 | 230.1° |
-  | radar_module | AWR_TMS | U_AWR U8 | 254.4° |
   | radar_module | AWR_TDI | U_AWR U9 | 211.1° |
+  | radar_module | AWR_1V3 | U_AWR_BUCK13 output | 216.5° |
   | radar_module | AWR_SOP0 (= TDO) | U_AWR U10 | 224.7° |
+  | radar_module | AWR_TCK | U_AWR T3 | 230.1° |
+  | radar_module | AWR_1V8 | U_AWR_LDO18 output | 235.5° |
   | radar_module | AWR_DBG_GPIO | U_AWR M2 (GPIO_0) | 240.9° |
-  | wakeup_board | LR_SPI_SCK | U_WBA H8 | 111.0° |
-  | wakeup_board | LR_SPI_MOSI | U_WBA G8 | 116.4° |
-  | wakeup_board | LR_SPI_MISO | U_WBA G7 / U_LR | 257.1° |
-  | wakeup_board | LR_NSS | U_WBA G1 | 132.6° |
-  | wakeup_board | LR_BUSY | U_WBA D7 | 140.8° |
-  | wakeup_board | LR_IRQ | U_WBA B2 | 151.6° |
-  | wakeup_board | XV_LO_MUX | U_WBA D2 / U_XV_LO 30 | 165.1° |
-  | companion_compute | PMIC_NRST | U_PMIC 31 | 230.1° |
-  | companion_compute | PMIC_WAKEUP | U_PMIC 30 | 254.4° |
+  | radar_module | AWR_1V2 | U_AWR_BUCK12 output | 249.0° |
+  | radar_module | AWR_TMS | U_AWR U8 | 254.4° |
+  | activation_interface | MAG_1V8 | U_MAG_LDO output | 235.5° |
+  | activation_interface | TMR_VDD | U_TMR_LDO output | 240.9° |
 
 - **power_board — U_ACTIVATE_DAC** (cutter-rail set point): its VDD is the DAC's
   reference; keep it next to the 3V3 buck's output caps COUT1_1/2 (they are the
   10 µF Microchip asks for beside the 0.1 µF C_ACTIVATE_DAC).
 - **wakeup_board — antenna matches**: S1 (shared BLE / LR2021) has a fixed
   match between the owner switch U_ANTSW_S1 and the ANT_HF_S1 castellation:
-  C_ANT_S1_DCBLK 0.6 pF in series right at the castellation, C_ANT_S1_SHUNT
-  0.5 pF to GND on the switch side. S4: C_ANT_S4_MATCH 0.8 pF in series at
-  the ANT_HF_S4 castellation. All C0G 0402; keep them on the feed line with
-  short GND vias (sub-pF values: pad parasitics matter).
+  C_ANT_S1_DCBLK 2.7 pF in series right at the castellation, C_ANT_S1_SHUNT
+  2.0 pF to GND on the switch side. S4: L_ANT_S4_SHUNT 3.9 nH to GND at the
+  ANT_HF_S4 castellation, then C_ANT_S4_MATCH 0.9 pF in series toward the
+  band-pass filter. All 0402 (caps C0G ±0.1 pF); keep them on the feed line
+  with short GND vias (sub-pF and pF values: pad parasitics matter). Final
+  values come from bring-up tuning on the u.FL.
 - **power_board — LTC3124 (U_COMP_BOOST)**: 2-phase boost; keep both phase loops
   (SWA/L_BOOST_COMP, SWB/L_BOOST_COMP_B) symmetric and tight, VOUTA/VOUTB and
   PGNDA/PGNDB joined at the part; pin 14 (NC) tied to VOUT for copper. The
@@ -229,18 +261,23 @@ radar / QPD), 39.7 mm with the camera nose.
 
 ## 4. Footprints to check (summary — full list in FOOTPRINT_REVIEW.md)
 
-- **Self-drawn from datasheets / project scripts** (never built): MCP1640 DFN-8
-  (U_BOOST, U_XV_BOOST), ABLIC HSNT-4 (S-1318, U_AON_LDO / U_TMR_LDO), Infineon
-  TSLP-2-1 (BAS40-02L, D_ACT_WIRE_*), VSMB1940X01 0805 IR emitter, GRF5126 QFN16
-  / GRF2073W DFN8, MT03-092 QPD (TO-8), piezo disc, cell lead PTHs (Ø0.8 pin is
-  a placeholder until Tadiran confirms), clamp tabs, pogo pads.
+- **Self-drawn from datasheets / project scripts** (never built): TI RNW0013A
+  VQFN-HR-13 (TPS61178, U_ACTIVATE_BOOST), Microchip CDFN 2.5 × 2.0 (DSC1001DL2,
+  Y_MPU_HSE / Y_AWR_HSE), ROHM DFN1010-3W (ESDCAN24YXAFHTRB, D_CAN_TVS /
+  D_EXT_VIN_TVS) and ROHM RB550ASA-30 (D_ACT_WIRE_* and the other RB550ASA
+  diodes) — ROHM gives no land for either, both drawn from the package
+  outline; ABLIC HSNT-4 (S-1318, U_MAG_LDO / U_TMR_LDO),
+  Infineon TSLP-2-1 (BAS40-02L), VSMB1940 0805 IR emitter (VSMB1940ITX01),
+  GRF5126 QFN16 / GRF2073W DFN8, MT03-092 QPD (TO-8), piezo disc, cell lead
+  PTHs (Ø0.8 pin is a placeholder until Tadiran confirms), clamp tabs, pogo pads.
 - **Vendor lands we changed**: 3D models rotated by us (LTC3124, VB1943,
   BUK6D120 / PMPB15XP (shared SOT1220 model), S-1318, GRF5126, GRF2073W, H3LIS331 — check pin 1 in the 3D
   viewer against the land's pin 1), and lands taken
   from a sibling part or named after one (STM32MP255F land for the MP257F,
-  LTC5549 land for the LTC5552, PE64904C for D, SST26 SON-8 for the MX25V8035F,
-  SiT5356 20 MHz for 32 MHz, DSC1001 family, H3LIS331 on a LIS3DH LGA-16 land,
-  SSM3K35 on SSM3J64, SSM3K7002 on 1SS294, BLM18PG / BLM18SG on BLM18SP).
+  LTC5549 land for the LTC5552, PE64904C for D, SST26 SON-8 for the IS25LP080D,
+  SiT5356 20 MHz for 32 MHz, DSC1001 family, SiT1630 on the SiT1533 2012 land,
+  WE-MAPI 4020 74438356047 land for the 74438356033, H3LIS331 on a LIS3DH LGA-16
+  land, SSM3K35 on SSM3J64, BLM18PG / BLM18SG on BLM18SP).
 
 ## 5. Dev board (`dev_board/` in this package)
 

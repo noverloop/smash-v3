@@ -256,6 +256,39 @@ def _snap_cap(cq, z1: float, z_lid0: float, cap_t: float):
     return lid.union(skirt)
 
 
+ALIGN_RIB_FLANGE_MM = (0.2, 0.3, 0.5)     # dovetail flanges in the wall: inner skin, flange
+                                         # thickness, extra width each side
+ALIGN_RIB_MATERIAL = "C110 (ETP) copper, bare (solderable), overmoulded"
+
+
+def align_rib_body(cq, zmap: dict, z0: float, z1: float, r_in: float, r_out: float,
+                   holes: bool = True):
+    """Copper ALIGNMENT / HEAT RIB (cavities.ALIGN_NOTCH_ANGLE_DEG), the
+    sleeve's overmoulded insert, full length z0..z1: a ALIGN_RIB_W_MM bar from
+    the boards' notches (tip ALIGN_RIB_CLEAR_MM above the notch floor) through
+    the wall, FLUSH with the sleeve OD (the outside plate: bench heatsink
+    contact, GND), with dovetail flanges embedded in the PEEK wall. One Ø
+    SLEEVE_VIA_D_MM radial solder hole per board at its mid-plane, machined
+    before overmoulding (open on the outside face): Sn42Bi58 fill joins the rib
+    to the board's plated notch. Thermal model: smash.sim.thermal.tower.Rib."""
+    from smash.layout import cavities as CAV
+    a, w = CAV.ALIGN_NOTCH_ANGLE_DEG, CAV.ALIGN_RIB_W_MM
+    r0 = 17.0 - CAV.ALIGN_NOTCH_DEPTH_MM + ALIGN_RIB_CLEAR_MM
+    skin, t, ext = ALIGN_RIB_FLANGE_MM
+    rib = _radial_box(cq, a, r0, r_out, w, z0, z1)
+    rib = rib.union(_radial_box(cq, a, r_in + skin, r_in + skin + t, w + 2 * ext, z0, z1))
+    for name, (zb0, zb1) in (sorted(zmap.items()) if holes else ()):
+        if name.startswith("spacer_"):
+            continue
+        zc = 0.5 * (zb0 + zb1)
+        if not (z0 < zc < z1):
+            continue
+        rib = rib.cut(cq.Workplane("YZ").circle(SLEEVE_VIA_D_MM / 2.0)
+                      .extrude(r_out - r0 + 1.0).translate((r0 - 0.5, 0, zc))
+                      .rotate((0, 0, 0), (0, 0, 1), a))
+    return rib
+
+
 def _core_body_fixed(cq, segs, zc0, zc1, r_out):
     """(2026-11-21) Fixed-nose sleeve tube over the WHOLE tower incl. the
     payload board (no crown / anchor ring / release holes): feed / vent
@@ -272,16 +305,9 @@ def _core_body_fixed(cq, segs, zc0, zc1, r_out):
         core = core.cut(cq.Workplane("XY").center(rc * math.cos(a), rc * math.sin(a))
                         .transformed(rotate=(0, 0, ang))
                         .rect(GROOVE_D_MM, GROOVE_W_MM).extrude(segs[-1][1]))
-    # (2026-11-23, user) ALIGNMENT RIB, full length at 285°: engages every
-    # board's rim notch, every ring gap, the holder groove and the floor-plate
-    # notch, so each part is keyed as it drops into the sleeve (the tower is
-    # stacked nose down inside it). It sits in the middle of the 285° vent
-    # groove, leaving a slot either side.
-    from smash.layout import cavities as CAV
-    rib_r0 = 17.0 - CAV.ALIGN_NOTCH_DEPTH_MM + ALIGN_RIB_CLEAR_MM
-    core = core.union(_radial_box(cq, CAV.ALIGN_NOTCH_ANGLE_DEG, rib_r0, r_in + GROOVE_D_MM,
-                                  CAV.ALIGN_NOTCH_W_MM - 2 * ALIGN_RIB_SIDE_CLEAR_MM,
-                                  segs[0][0], segs[-1][1]))
+    # The ALIGNMENT RIB is the separate COPPER insert (align_rib_body, cut from
+    # the moulding in build_cup). OLD: a 1.0 mm PEEK rib at 285° unioned here,
+    # in the middle of the 285° vent groove.
     return core, None
 
 
@@ -791,11 +817,19 @@ def build_cup(boards: dict, chain: list, contract: dict | None, config: str,
     if bad_sites:
         warnings.append(f"{len(bad_sites)} sleeve via(s) not cut (OCC boolean failed): "
                         + ", ".join(f"{a:g}°@z{z:.2f}" for a, z in bad_sites[:8]))
+    # copper alignment / heat rib: an insert in the moulding
+    align_rib = _cached(("align_rib", round(segs[0][0], 4), round(segs[-1][1], 4))
+                        + tuple(sorted((k, round(v[0], 4), round(v[1], 4)) for k, v in zmap.items()))
+                        + base_key,
+                        lambda: align_rib_body(cq, zmap, segs[0][0], segs[-1][1], r_in, r_out))
+    core = core.cut(_cached(("align_rib_env", round(segs[0][0], 4), round(segs[-1][1], 4)) + base_key,
+                            lambda: align_rib_body(cq, {}, segs[0][0], segs[-1][1], r_in, r_out,
+                                                   holes=False)))   # the insert's envelope
     if fixed:
         # (2026-11-21) ONE moulding: sleeve over the tower + snap neck; the
         # nose cap snaps on (no crown / nose cone / snap ring / steel ring)
         sleeve = core.union(nose_body)
-        parts = {"core_sleeve": sleeve, "nose_cap": cap,
+        parts = {"core_sleeve": sleeve, "nose_cap": cap, "align_rib": align_rib,
                  **({"radome_insert": radome_insert} if radome_insert is not None else {}),
                  **({"aop_dam": aop_dam} if aop_dam is not None else {}),
                  **({"optic_insert": optic_insert} if optic_insert is not None else {})}
@@ -808,7 +842,7 @@ def build_cup(boards: dict, chain: list, contract: dict | None, config: str,
                          "z_neck_top": z_lid0}}
     sleeve = core.union(crown)                     # ONE moulding: sleeve + crown
     snap_ring = _cached(("snap",) + base_key, lambda: snap_ring_body(cq, zc1, zr1))
-    parts = {"core_sleeve": sleeve, "snap_ring": snap_ring,
+    parts = {"core_sleeve": sleeve, "snap_ring": snap_ring, "align_rib": align_rib,
              "nose_cone": nose_body, "nose_cap": cap, "retaining_ring": inserts,
              **({"radome_insert": radome_insert} if radome_insert is not None else {}),
              **({"aop_dam": aop_dam} if aop_dam is not None else {}),
@@ -853,6 +887,17 @@ def build_cup_potting_fixture(cup: dict):
     return {"fixture_cradle_nose_down": cradle, "fixture_cap_aft_fill_vent": cap}
 
 
+def _align_rib_md() -> str:
+    from smash.layout import cavities as CAV
+    return (f"- COPPER ALIGNMENT / HEAT RIB insert at {CAV.ALIGN_NOTCH_ANGLE_DEG:g}° (align_rib.step, "
+            f"{ALIGN_RIB_MATERIAL}): {CAV.ALIGN_RIB_W_MM:g} mm wide, full length, flush with the OD "
+            "(outside plate = GND / bench heatsink contact: keep it insulated from the airframe), "
+            "dovetail flanges in the wall; Ø"
+            f"{SLEEVE_VIA_D_MM} solder holes at every board mid-plane, machined before moulding. "
+            "On the fixture: fill each hole with Sn42Bi58 (laser / hot-bar, the rib is a heat "
+            "sink: preheat) so it joins the board's plated GND notch.\n")
+
+
 def _fixed_cam_md(config: str, cup: dict) -> str:
     """(2026-11-21) Fixed-nose sleeve + pressed / snapped Ø40 nose cap."""
     nose, sn = cup["nose"], cup["snap"]
@@ -872,6 +917,7 @@ def _fixed_cam_md(config: str, cup: dict) -> str:
         f"NECK up to z {sn['z_neck_top']:.2f}; the Ø{sn['od']:g} NOSE CAP goes over it — {joint}. "
         "Setback presses the lid onto the neck rim (compression).\n\n"
         f"- Vias Ø{SLEEVE_VIA_D_MM} × {cup['n_vias']} (incl. the payload board's).\n"
+        + _align_rib_md() +
         f"- Cap top z {cup['z_end_out']:.2f}.\n"
         + "".join(nose.notes) +
         f"\n## Warnings\n{w}\n")
@@ -988,13 +1034,14 @@ def write_sleeve_and_mould(boards: dict, chain: list, contract: dict | None,
         cq.exporters.export(parts["core_sleeve"], str(cd / "core_sleeve.stl"))
         for old in ("tab_inserts.step", "cap_bump.step", "thread_inserts.step", "screws.step"):
             (cd / old).unlink(missing_ok=True)
-        for name in ("snap_ring", "nose_cone", "nose_cap", "retaining_ring", "radome_insert", "optic_insert",
-                     "aop_dam"):
+        for name in ("align_rib", "snap_ring", "nose_cone", "nose_cap", "retaining_ring", "radome_insert",
+                     "optic_insert", "aop_dam"):
             if name not in parts:
                 continue
             cq.exporters.export(parts[name], str(cd / f"{name}.step"))
             asm.add(parts[name], name=name, color=cq.Color(0.8, 0.75, 0.55, 1.0)
-                    if name == "nose_cone" else cq.Color(0.7, 0.7, 0.75, 1.0))
+                    if name == "nose_cone" else cq.Color(0.72, 0.45, 0.20, 1.0)
+                    if name == "align_rib" else cq.Color(0.7, 0.7, 0.75, 1.0))
         if cup.get("lens") is not None:
             cq.exporters.export(cup["lens"], str(cd / "lens.step"))
             asm.add(cup["lens"], name="lens", color=cq.Color(0.6, 0.8, 1.0, 0.5))

@@ -39,6 +39,7 @@ from typing import Iterable
 
 from smash.state.board import Board
 from smash.state.geometry.cavity import CavityRegion
+from smash.layout import cavities as _CAV
 
 
 # Mirror constants from smash.layout.cavities so this module stays
@@ -990,7 +991,8 @@ def _write_floor_plate(cq, out_dir, res) -> None:
         f"steering-diode annulus + potting groove to the channel exit); Ø{CELL_PIN_HOLE_D_MM:g} − pin "
         f"holes on the cell axes; Ø{WIRE_HOLE_D_MM:g} + wire holes under the bore grooves; Ø"
         f"{BATT_CHANNEL_D_MM:g} potting channel; Ø2.2 clearance holes for the aft cap's M2 screws; "
-        "1.2 × 1.0 mm rim notch at 285° (the sleeve's alignment rib, as on the boards).\n"
+        f"{_CAV.ALIGN_NOTCH_W_MM:g} × {_CAV.ALIGN_NOTCH_DEPTH_MM:g} mm rim notch at {_CAV.ALIGN_NOTCH_ANGLE_DEG:g}° "
+        "(the sleeve's copper alignment / heat rib, as on the boards).\n"
         "Assembly: cells (pre-wired) slide into the holder from the aft end → this plate → "
         "aft_end_board (solder − pins + + wires from below) → aft cap; the cap screws clamp "
         "cap / aft_end / plate into the holder's M2 taps.\n")
@@ -1129,8 +1131,10 @@ def write_gap_hardware(boards: dict, chain: list, out_dir) -> list:
                     f"into aft_end PTHs, + pins trimmed with an AWG 30 wire soldered flat and laid in a "
                     f"Ø{WIRE_GROOVE_D_MM:g} groove in each bore wall (cell angle "
                     f"{WIRE_GROOVE_OFFSET_DEG:+g}°) → plate hole → aft_end PTH; M2 taps "
-                    "from the holder's bottom face; 1.2 mm axial groove at 285° to r 15.9 "
-                    "for the sleeve's alignment rib")
+                    f"from the holder's bottom face; {_CAV.ALIGN_NOTCH_W_MM:g} mm axial groove at "
+                    f"{_CAV.ALIGN_NOTCH_ANGLE_DEG:g}° to r {17.0 - _CAV.ALIGN_NOTCH_DEPTH_MM - 0.1:g} "
+                    "for the sleeve's copper alignment / heat rib — fill the groove's 0.1 mm side "
+                    "clearance with thermal paste at assembly (heat path holder ↔ rib)")
         elif kind == "ring" and is_anchor_gap(name):
             continue             # (2026-11-20) the SNAP RING is built with the nose set (sleeve_step)
         elif kind == "ring":
@@ -1141,11 +1145,13 @@ def write_gap_hardware(boards: dict, chain: list, out_dir) -> list:
             label, mat = name, rs.material
             opening = (f", OPEN {osec[0]:g}–{osec[1]:g}° (slot antenna in this gap: no "
                        "metal behind it; potting fills the opening)" if osec else "")
-            from smash.layout import cavities as _CAV
             dims = (f"{'C-' if osec else ''}ring ID Ø{2*rs.r_in:.1f} / OD Ø{2*rs.r_out:.1f}"
                     f" × {h:.2f} mm{opening}; {_CAV.ALIGN_RING_GAP_MM:g} mm radial GAP at "
                     f"{_CAV.ALIGN_NOTCH_ANGLE_DEG:g}° for the "
-                    "sleeve's alignment rib (it also sets the ring's orientation); the ring spaces its two boards")
+                    "sleeve's copper alignment / heat rib (it also sets the ring's orientation"
+                    + ("; the ring ends bear on the rib's flanks through thermal paste — the ring's "
+                       "heat path to the rib" if rs.material.lower().startswith(("7075", "al")) else "")
+                    + "); the ring spaces its two boards")
         else:
             h = b.thickness_mm
             body = _standoffs_body(cq, h)

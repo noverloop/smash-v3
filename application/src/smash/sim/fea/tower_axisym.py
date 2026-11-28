@@ -107,9 +107,13 @@ def stack_layers(board_mass_g: dict, payload: str = "radar_module",
     z += 21.0
     L.append(Layer(z, z + 0.4, [(0.0, 16.0, "POT"), (16.0, R_BOARD, "al7075"), edge, sleeve], "headroom"))
     z += 0.4
-    for name, gap, ring_mat, ring_r in (("activation_interface", 2.4, "peek_gf30", 15.0),
-                                        ("wakeup_board", 2.6, "peek_gf30", 15.0),
-                                        ("power_board", 3.4, "al7075", 16.0),
+    # board gaps = the generated stack (3 mm minimum gap; the antenna sim's
+    # BOARD_MID_Z_MM, which test_antenna_sim_stack checks against the generator;
+    # test_thermal_tower checks these layers against it).
+    # OLD: 2.4 / 2.6 / 3.4 / 3.0 mm (the stack before the 3 mm minimum gap)
+    for name, gap, ring_mat, ring_r in (("activation_interface", 3.0, "peek_gf30", 15.0),
+                                        ("wakeup_board", 3.0, "peek_gf30", 15.0),
+                                        ("power_board", 3.0, "al7075", 16.0),
                                         ("companion_compute", 3.0, "al7075", 16.0)):
         z = board(name, z)
         # link_top: radial screws through the sleeve into the 7075 ring under the payload

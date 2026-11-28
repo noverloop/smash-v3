@@ -4,7 +4,7 @@ Nose up, in assembly order: base with pin 2 → aft cap → aft_end_board →
 floor plate → battery holder → cells → activation_interface → ring → … →
 payload tile → sleeve → nose cap, every part lifted apart along the stack
 axis and threaded on pin 1 (Ø2.9, potting holes, r 13 / 135°) and pin 2
-(Ø0.99, rim notch, r 16.5 / 285°). Boards are drawn as plain Ø34 discs with
+(the sleeve's copper rib, rim notch at 0°). Boards are drawn as plain Ø34 discs with
 their rim notch and potting hole (orientation view, not a part drawing);
 rings, holder, floor plate, aft cap, sleeve and nose cap are their real
 STEPs. Each part carries its step number as 3D text; the page lists them.
@@ -229,7 +229,8 @@ def _parts(cq, cfg: str, band: str | None):
     # fixture, every part drops in on its rib and over the fixture pin
     seq = [
         ("sleeve (PEEK-LDS) into the fixture, nose down", _load(cq, sl / "core_sleeve.step"), LDS_BLACK,
-         [(p, COPPER) for p in sorted((DIST / cfg / "sleeve").glob("*_sleeve_copper.step"))]),
+         [(p, COPPER) for p in sorted((DIST / cfg / "sleeve").glob("*_sleeve_copper.step"))]
+         + [(p, COPPER) for p in [sl / "align_rib.step"] if p.exists()]),
         _payload_with_insert(cq, cfg, pay, board(pay)),
         ring("companion_compute", pay),
         board("companion_compute"),
@@ -429,6 +430,7 @@ def _render_png(items, legend, png: pathlib.Path, width=2400, height=3300) -> No
 def write_exploded_view(cfg: str, out_pdf, html_to_pdf, band: str | None = None,
                         title: str = "") -> int:
     import base64
+    from smash.layout import cavities as CAV
     out_pdf = pathlib.Path(out_pdf)
     items, legend = build_exploded(cfg, band)
     png = out_pdf.with_suffix(".png")
@@ -454,9 +456,9 @@ td.n {{ font-weight: bold; font-size: 14pt; width: 10mm; }} p.note {{ font-size:
 <div class="wrap"><div class="fig"><img src="data:image/png;base64,{img}"></div></div>
 <div class="leg">
 <p class="note">Assembly order, NOSE DOWN in the fixture. Every part is keyed by the sleeve's
-internal rib at 285° (board rim notches, ring gaps, holder groove, floor-plate notch) and centred
-by the fixture's Ø2.9 pin through the potting holes (r 13 mm at 135°). After the vias are drilled
-and soldered the tower is lifted off the pin, turned nose up and potted from the top; the nose cap
+internal copper rib at {CAV.ALIGN_NOTCH_ANGLE_DEG:g}° (board rim notches, ring gaps, holder groove, floor-plate notch) and centred
+by the fixture's Ø2.9 pin through the potting holes (r 13 mm at 135°). After the vias and the rib's
+solder holes are drilled and soldered the tower is lifted off the pin, turned nose up and potted from the top; the nose cap
 goes on after potting. Boards are drawn as plain discs (notch + potting hole) for orientation; the
 tower STEP shows them with their parts.</p>
 </div></body></html>"""
@@ -596,7 +598,7 @@ def write_assembly_pages(cfg: str, out_pdf, html_to_pdf, band: str | None = None
     items, legend = build_exploded(cfg, band)
     pages.append(_page_html(f"{name} — step 1: assembly, nose down in the fixture", render(items, legend), [
         "Stand the sleeve in the fixture, nose end down, over the Ø2.9 fixture pin.",
-        "Drop the parts in, in the numbered order: each one on the sleeve's internal rib at 285° "
+        f"Drop the parts in, in the numbered order: each one on the sleeve's internal copper rib at {CAV.ALIGN_NOTCH_ANGLE_DEG:g}° "
         "(board rim notches, ring gaps, holder groove, floor-plate notch) and over the pin "
         "(potting holes, r 13 mm at 135°).",
         "Cells into the open holder; floor plate; aft_end_board; solder the cell leads on its "

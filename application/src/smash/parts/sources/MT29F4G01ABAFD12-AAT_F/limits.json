@@ -1,0 +1,38 @@
+{
+  "part": "MT29F4G01ABAFD12-AAT:F",
+  "datasheet": "m70a_4gb_3v_nand_spi.pdf",
+  "extracted": "2026-11-28 by Claude from Micron m70a 4Gb 3V SPI NAND Rev. G 8/19 (covers MT29F4G01ABAFD12; part-number decoder p.2: AAT = −40…105 °C). Tables 15/16 list the IT grade; the AAT electrical limits are taken as the same die.",
+  "supplies": [
+    {
+      "pins": [
+        "VCC"
+      ],
+      "min_v": 2.7,
+      "max_v": 3.6,
+      "abs_max_v": 4.6,
+      "ref": "m70a Rev G Table 16 Operating Conditions (VCC 2.7–3.6 V); Table 15 Absolute Maximum Ratings (VCC −0.6…4.6 V)"
+    }
+  ],
+  "io": [
+    {
+      "pins": [
+        "CS#",
+        "SO/IO1",
+        "WP#/IO2",
+        "HOLD#/IO3",
+        "SCK",
+        "SI/IO0"
+      ],
+      "domain": null,
+      "abs_max_over_domain_v": null,
+      "abs_max_v": 4.6,
+      "ref": "m70a Rev G Table 15: I/O voltage −0.6…4.6 V (note 1: < 20 ns transients to −2.0 V / VCC_MAX + 2.0 V)"
+    }
+  ],
+  "required": [
+    {
+      "what": "While CS# is HIGH keep SCK at VCC or GND (mode 0 / mode 3)",
+      "ref": "m70a pin descriptions (CS# high: SCK at VCC or GND)"
+    }
+  ]
+}

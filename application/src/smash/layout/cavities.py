@@ -312,18 +312,27 @@ BOARD_POTTING_HOLE_ANGLES_DEG = (POTTING_HOLE_ANGLE_DEG_A,)
 BOARD_POTTING_HOLE_RADIUS_MM = 13.0
 
 
-# (2026-11-23, user) ALIGNMENT: the tower is stacked NOSE DOWN into its
-# sleeve on a fixture. The sleeve's internal axial RIB at 285° (the lane-free
-# seam stripe — no castellation within ±4° on any board) engages a RIM NOTCH
-# on every board, a gap in every ring, the battery holder's groove and the
-# floor plate's notch (rotation); a Ø2.9 pin standing in the fixture runs up
-# the Ø3.0 potting holes (r 13, 135°) (centring). The vias are drilled and
-# soldered on the fixture; lifting the tower off withdraws the pin, then it is
-# potted nose up from the top down that channel.
-ALIGN_NOTCH_ANGLE_DEG = 285.0
-ALIGN_NOTCH_W_MM = 1.2             # tangential (the 1.0 mm sleeve rib + 0.1 each side)
-ALIGN_NOTCH_DEPTH_MM = 1.0         # radial: floor at r 16.0
-ALIGN_RING_GAP_MM = 1.2            # ring / holder-edge-ring gap at the notch angle
+# ALIGNMENT + HEAT RIB (user): the tower is stacked NOSE DOWN into its sleeve
+# on a fixture. The sleeve's COPPER axial rib at 0° (opposite the antenna
+# sector, a lane-free stripe — castellations.RIB_HALF_WIDTH_DEG) engages a
+# plated GND RIM NOTCH on every board (a plated half-slot cut by the outline,
+# like a large castellation), a gap in every ring, the battery holder's groove
+# and the floor plate's notch (rotation); a Ø2.9 pin standing in the fixture
+# runs up the Ø3.0 potting holes (r 13, 135°) (centring). The rib is soldered
+# into every board's notch through radial solder holes (drilled with the sleeve
+# vias, solder-filled on the fixture); the 7075 ring ends and the holder groove
+# bear on its flanks through thermal paste. It carries the boards' heat to the
+# battery holder (smash.sim.thermal.tower.Rib) and comes through the sleeve
+# wall above the holder as a flush outside plate (bench heatsink contact).
+# Antenna sims with the rib: dist/sim/antenna/C2_P_S*_p37/p38_rib000*.
+# OLD: a 1.0 mm PEEK rib at 285° in the vent groove, 1.2 mm unplated notch.
+ALIGN_NOTCH_ANGLE_DEG = 0.0
+ALIGN_RIB_W_MM = 2.4               # copper rib, tangential
+ALIGN_NOTCH_W_MM = 2.6             # rib + 0.1 each side: ring / holder / floor-plate slots
+ALIGN_NOTCH_DEPTH_MM = 1.0         # radial: notch floor at r 16.0
+ALIGN_NOTCH_SLOT_MM = (2.0, 3.4)   # boards: plated oval slot (radial, tangential) centred
+                                   # on the outline → a 1.0 mm deep half-slot, 3.4 mm at the rim
+ALIGN_RING_GAP_MM = ALIGN_NOTCH_W_MM   # ring / holder-edge-ring gap at the notch angle
 POTTING_PIN_D_MM = 2.9             # fixture pin in the Ø3.0 potting holes (centring while stacking
                                    # nose down and while the vias are drilled / soldered)
 

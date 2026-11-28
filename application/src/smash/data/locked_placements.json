@@ -319,12 +319,12 @@
  },
  "U_NAND_B": {
   "position_mm": [
-   3.273,
-   -8.599
+   3.3745,
+   -9.35
   ],
-  "rotation_deg": 0,
+  "rotation_deg": 90,
   "face": "top",
-  "reason": "SPI-NAND die B, locked 2026-11-14 at the spot the packer used to find next to the (now removed) SE potting hole: with ONE potting hole per board the packer lost that anchor and could not seat it. Point-mirror of U_NAND_A. Placeholder until the layout EE re-places companion_compute. (2026-11-20, user: the whole compute layout turned 180° about the centre — U_NAND_B sat on the potting hole, which stays on the main potting axis; MPU/DDR4/NAND keep their relative geometry.)"
+  "reason": "SPI-NAND die B, locked 2026-11-14 at the spot the packer used to find next to the (now removed) SE potting hole: with ONE potting hole per board the packer lost that anchor and could not seat it. Point-mirror of U_NAND_A. Placeholder until the layout EE re-places companion_compute. (2026-11-20, user: the whole compute layout turned 180° about the centre — U_NAND_B sat on the potting hole, which stays on the main potting axis; MPU/DDR4/NAND keep their relative geometry.) (2026-11-28) heat sourcing: now the AAT T-PBGA-24 6×8 (the WSON was 8×6) — rotated 90° and moved from (3.273, -8.599) to (3.3745, -9.35) (as companion_ee_layout.json): its 1.05 mm BGA courtyard (10.1 × 8.1 rotated) then clears U_DDR and U_MPU."
  },
  "D_IR_WAKE_Q": {
   "position_mm": [

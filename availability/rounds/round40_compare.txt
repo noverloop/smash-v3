@@ -1,0 +1,7 @@
+line                 MPN                          |     MOUSER st lt price coo     |            FARNELL             |            DIGIKEY             | life
+U_AWR_FLASH R40      MX25V8035FZUJ                |                        - |     199 35.0w    1.45 Taiwan    |       0   52w    0.00 -         | 
+U_AWR_FLASH alt R40  MX25V1635FZUJ                |                        - |                        - |       0   52w    0.00 -         | 
+L_ACTIVATE R40       IHLP2020BZER3R3M01           |   11909   10w    1.06 China     |       0 24.0w    0.94 Israel    |       0   13w    0.64 China     | 
+L_ACTIVATE alt R40   IHLP2020BZER2R2M01           |    4128   10w    1.00 China     |    1339 55.0w    0.88 China     |   31631   13w    1.20 China     | 
+
+Digi-Key rows not in the upload:

@@ -32,8 +32,9 @@ frequencies in this family). MEMS oscillator family.
 Ordering code DSC1001 C I 5 - fff.ffff [T] (DS20005529B product ID):
   DSC1001 : standard output drive (vs DSC1003 = 25 pF / DSC1004 = 40 pF)
   C       : package — C = 3.2 × 2.5 mm CDFN, D = 2.5 × 2.0 mm
-  I       : temperature — I = −40..+85 °C (E = −40..+105, L = −40..+125)
-  5       : stability — 5 = ±10 ppm, 1 = ±50 ppm
+  I       : temperature — E = −20..+70 °C, I = −40..+85, L = −40..+105 (no 125 °C code)
+  # OLD:   I = −40..+85 °C (E = −40..+105, L = −40..+125) — wrong per DS20005529B p.21
+  5       : stability — 5 = ±10 ppm, 3 = ±20, 2 = ±25, 1 = ±50 ppm
   fff.ffff: output frequency in MHz (e.g. 032.0000)
   T       : tape and reel (none = cut tape / tube)
 

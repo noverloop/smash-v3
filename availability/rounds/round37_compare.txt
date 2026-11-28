@@ -1,0 +1,20 @@
+line                 MPN                          |     MOUSER st lt price coo     |            FARNELL             |            DIGIKEY             | life
+U_AWR_FLASH R37      MX25V1635FZNQ03              |       0     w    0.00 Taiwan    |                        - |       0   52w    0.00 Taiwan    | Obsolete
+U_AWR_FLASH SOP R37  MX25V8035FM1Q                |                        - |     199 35.0w    1.45 Taiwan    |     380   52w    1.64 Taiwan    | 
+U_AWR_FLASH SOP alt  MX25V8035FM1J                |                        - |     199 35.0w    1.45 Taiwan    |       0   52w    0.00 -         | 
+U_AWR_FLASH SOP alt2 MX25V1635FM1Q                |                        - |                        - |    1781   52w    2.43 Taiwan    | 
+U_AWR_FLASH SOP alt3 W25Q16JVSNJQ                 |                        - |                        - |                        - | 
+U_AWR_FLASH SOP alt4 S25FL116K0XMFV010            |       0     w    0.00           |                        - |       0   12w    0.00 China     | Obsolete Obsolete
+Y_MPU_HSE R37        DSC1001DL2-040.0000T         |       0   12w    0.00           |                        - |       0   34w    0.62 Thailand  | 
+Y_MPU_HSE alt R37    DSC1001DL1-040.0000T         |       0   12w    0.00           |                        - |       0   34w    0.62 Thailand  | 
+U_ACTIVATE_BOOST R37 TPS55340PWPR                 |       0   26w    2.93 Taiwan/Ta |                        - |       1   26w    3.12 United St | 
+C_0603_4U7 R37       C1608X7S1A475K080AC          |  302769   24w    0.22 Japan     |   43383 54.0w    0.14 Japan     |  152204   32w    0.14 Japan     | 
+C_0603_4U7 alt R37   CL10B475KP8NNNC              |                        - |                        - |                        - | 
+C_BAT_BULK R37       GRM21BC81A226ME44L           |       0   53w    0.59 Japan     |       0 11.0w    0.30 Japan     |       0   17w    0.20 Japan     | 
+C_BAT_BULK alt R37   C2012X6S1A226M125AC          |       0   28w    0.94 Japan     |    2000 19.0w    0.92 Japan     |       0   36w    0.35 Japan     | 
+C_BAT_BULK alt2 R37  LMK212BC6226MG-T             |       0   16w    0.48 Japan     |                        - |       0   17w    0.35 Malaysia  | 
+C_BAT_BULK alt3 R37  CL21B226MPQNNNE              |                        - |                        - |                        - | 
+U_QPD R37            QP50-6-TO8                   |       0     w    0.00 United St |       0 37.0w  155.09 Germany   |                        - | Obsolete
+U_QPD alt R37        QP50-6-18U-TO8S-H            |       0     w    0.00 United St |                        - |                        - | Obsolete
+
+Digi-Key rows not in the upload:

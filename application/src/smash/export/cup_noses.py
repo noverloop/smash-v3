@@ -240,7 +240,7 @@ def _top_parts(board, M) -> list:
     for p in getattr(board, "chip_placements", []) or []:
         if getattr(p, "face", "top") != "top":
             continue
-        if getattr(p.item, "manf_pn", "") in ("CASTELLATIONS", "LGA_lands"):
+        if getattr(p.item, "manf_pn", "") in ("CASTELLATIONS", "LGA_lands", "RIB_JOINT"):
             continue
         pt = NR._part_of(p, M)
         if pt is not None:

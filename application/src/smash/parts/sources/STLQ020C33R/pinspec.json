@@ -1,0 +1,45 @@
+{
+  "_meta": {
+    "manf_pn": "STLQ020C33R",
+    "datasheet": "ST DS12072 Rev 4",
+    "datasheet_section": "Table 1 pin description (SOT323-5L column); Table 6 SOT323-5L mechanical data",
+    "package": "SOT323-5L (SC-70-5) 2.0×1.25×1.10 max mm, 0.65 mm pitch",
+    "verified_by": "2026-11-28 (Claude, from the PDF)",
+    "verified_from_pdf": "application/src/smash/parts/sources/STLQ020C33R/STLQ020.pdf",
+    "notes": "[height_max_mm: SOT323-5L A 1.0 max] [temp] DS: operating junction −40…125 °C",
+    "height_max_mm": 1.1,
+    "operating_temp_c": [
+      -40,
+      125
+    ]
+  },
+  "pins": [
+    {
+      "num": "1",
+      "name": "VIN",
+      "type": "power"
+    },
+    {
+      "num": "2",
+      "name": "GND",
+      "type": "ground"
+    },
+    {
+      "num": "3",
+      "name": "EN",
+      "type": "input",
+      "note": "active high; do not leave floating"
+    },
+    {
+      "num": "4",
+      "name": "NC",
+      "type": "nc",
+      "note": "not connected; may be tied to GND"
+    },
+    {
+      "num": "5",
+      "name": "VOUT",
+      "type": "power"
+    }
+  ]
+}

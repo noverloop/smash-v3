@@ -1,0 +1,64 @@
+{
+  "_meta": {
+    "manf_pn": "DSC1001CL1-027.0000T",
+    "datasheet": "Microchip DS20005529B (2017), DSC1001/3/4",
+    "datasheet_section": "Package Types (top view) p1; Table 2-1 CDFN pin function; §4.1 Standby; p16 CDFN3225-4LD-PL-1 outline + land; Product Identification System p21",
+    "package": "CDFN-4 3.2×2.5×0.85 (code C), −40…105 °C (L), ±50 ppm (1)",
+    "verified_by": "audit 2026-11-28 (Claude, from the PDF)",
+    "verified_from_pdf": "application/src/smash/parts/sources/DSC1001CI5-008.0000/DSC1001-family.pdf",
+    "notes": "Order code CL1: C = 3.2×2.5×0.85 CDFN, L = −40…+105 °C, 1 = ±50 ppm. CDFN has no centre pad. STANDBY# tied to VDD (always on, §4.1). VDD 1.7–3.6 V (no VDD abs max in DS20005529B).",
+    "operating_temp_c": [
+      -40,
+      105
+    ],
+    "abs_max_checked": "2026-11-26 from sources/DSC1001CI5-008.0000/DSC1001-family.pdf (DS20005529B)",
+    "abs_max_notes": "DS20005529B p3 gives no supply (VDD) absolute maximum, only Recommended Operating VDD +1.7…+3.6 V; VDD carries no max_v."
+  },
+  "pins": [
+    {
+      "num": "1",
+      "name": "STANDBY#",
+      "type": "input",
+      "aliases": [
+        "STANDBY",
+        "STB",
+        "OE#"
+      ],
+      "voltage_range_v": [
+        -0.3,
+        3.9
+      ],
+      "note": "High or open = output on (internal pull-up); low = output high-Z (§4.1). Abs max -0.3 V to VDD + 0.3 V",
+      "max_over": {
+        "pin": "VDD",
+        "v": 0.3
+      },
+      "abs_max_ref": "DSC1001 DS20005529B p3 §1.0 Absolute Maximum Ratings: Input Voltage VIN −0.3 V…VDD+0.3 V"
+    },
+    {
+      "num": "2",
+      "name": "GND",
+      "type": "ground"
+    },
+    {
+      "num": "3",
+      "name": "OUT",
+      "type": "output",
+      "frequency_hz": 27000000,
+      "note": "27 MHz CMOS output, ±50 ppm total (stability code 1); load R > 10 kΩ, C ≤ 15 pF"
+    },
+    {
+      "num": "4",
+      "name": "VDD",
+      "type": "power",
+      "aliases": [
+        "V_DD"
+      ],
+      "voltage_range_v": [
+        1.7,
+        3.6
+      ],
+      "note": "1.7-3.6 V (Recommended Operating Conditions)"
+    }
+  ]
+}

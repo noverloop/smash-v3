@@ -1846,17 +1846,12 @@ def _cutouts_for_tile(
                 cuts.append(make_cutout(math.degrees(math.atan2(_ly, _lx)) % 360.0,
                                         _NI.HOOK_NOTCH_W_MM,
                                         depth_mm=17.0 - _NI.HOOK_NOTCH_R_MM, kind="notch"))
-    # (2026-11-23, user / assembler) ALIGNMENT NOTCH on every stack board: the
-    # stacking fixture's 2nd pin (the 1st runs up the Ø3 potting holes). At the
-    # lane-free 285° seam stripe; the rings carry a matching 1 mm gap there.
-    from smash.layout import cavities as _CAV
-    if name in (panel.snake_chain or []) and not name.startswith("spacer_"):
-        from smash.parts.castellations import board_fold_transforms, _local_xy
-        _M = board_fold_transforms(panel, list(panel.snake_chain)).get(name, ((1, 0), (0, 1)))
-        _lx, _ly = _local_xy(_M, _CAV.ALIGN_NOTCH_ANGLE_DEG, 17.0)
-        cuts.append(make_cutout(math.degrees(math.atan2(_ly, _lx)) % 360.0,
-                                _CAV.ALIGN_NOTCH_W_MM, depth_mm=_CAV.ALIGN_NOTCH_DEPTH_MM,
-                                kind="notch"))
+    # ALIGNMENT / HEAT-RIB NOTCH on every stack board (user / assembler): the
+    # copper rib's plated GND half-slot (castellations.place_rib_joints, chip
+    # J_RIB_<board>) — an oval PTH slot centred on the outline at
+    # cavities.ALIGN_NOTCH_ANGLE_DEG, so the outline route itself opens the
+    # notch (as for the castellations): no separate outline cutout.
+    # OLD: an unplated 1.2 × 1.0 mm rectangular rim notch at 285° (make_cutout kind="notch").
     if False:   # (2026-11-18) USB-C is VERTICAL at the nose tip now — no chord / notch
         # The connector MOUNTS on the USB nose (moved off the radar 2026-11-18). Its notch is 10.2 mm (+/-5.1) ->
         # wide enough to clear the ~8.3 mm mouth while the flat segments beside

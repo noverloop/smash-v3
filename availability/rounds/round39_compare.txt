@@ -1,0 +1,10 @@
+line                 MPN                          |     MOUSER st lt price coo     |            FARNELL             |            DIGIKEY             | life
+U_AON_LDO R39        MCP1811BT-033/LB             |       0     w    0.00 Thailand  |                        - |       0    7w    0.00 -         | Obsolete Obsolete
+U_AON_LDO alt R39    MCP1811AT-033/LB             |       0     w    0.00           |                        - |       0    7w    0.00 -         | Obsolete Obsolete
+U_AON_LDO alt2 R39   MCP1811BT-033/OT             |       0     w    0.00 Thailand  |                        - |       0    7w    0.00 Thailand  | Obsolete Obsolete
+U_AON_LDO alt3 R39   STLQ020J33R                  |    7403   30w    0.45 Italy     |    1314 32.0w    0.47 Italy     |    5209   30w    0.53 Italy     | 
+U_AON_LDO alt4 R39   STLQ020C33R                  |     118   30w    0.53 Malaysia  |    1250 32.0w    0.62 Malaysia  |    6113   30w    0.60 Italy     | 
+U_AON_LDO alt5 R39   ADP166ACPZN-3.3-R7           |                        - |                        - |    2517   28w    1.54 China     | 
+U_AON_LDO alt6 R39   NCP171AMX330325TCG           |     986   32w    0.94 Philippin |    4990  8.0w    0.92 Philippin |    4662   32w    1.06 Philippin | 
+
+Digi-Key rows not in the upload:

@@ -234,6 +234,21 @@ def _is_ic(c) -> bool:
     return bool(re.match(r"(J|T)_", c.ref)) and bool(c.manf_pn) and not c.ref.startswith("J_CAST")
 
 
+def test_land_overrides_match_fitted_parts(design):
+    """Every datasheet land in smash.parts.lands names a part in the design
+    (or is listed in lands.NOT_FITTED): a part-number swap must carry its
+    land entry along instead of silently falling back to the library pads."""
+    from smash.parts.lands import LANDS, NOT_FITTED
+    pns = {c.manf_pn for c in design.chips if c.manf_pn}
+    orphan = sorted(k for k in LANDS if k not in pns and k not in NOT_FITTED)
+    assert not orphan, f"land overrides for parts not in the design: {orphan}"
+    stale = sorted(k for k in NOT_FITTED if k in pns)
+    assert not stale, f"lands.NOT_FITTED lists fitted parts: {stale}"
+    for c in design.chips:
+        if c.manf_pn in LANDS and c.footprint is not None:
+            assert getattr(c.footprint, "_datasheet_land", False), f"{c.ref} ({c.manf_pn}) kept the library land"
+
+
 def test_every_ic_matches_its_pinspec(design):
     from smash.parts._pinspec import load_pinspec, compare
     missing, bad = set(), []

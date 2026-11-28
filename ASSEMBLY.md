@@ -88,9 +88,11 @@ in your quotation.
 - **Depanelling:** router or saw — **no hand snapping** (MLCC cracking). Sand
   the tab stubs flush with the Ø34.0 mm outline: the sleeve clearance is only
   0.1 mm.
-- The **alignment notch** at the rim of every tile (1.2 × 1.0 mm, for the
-  sleeve's rib) and the Ø3.0 mm potting hole (for the fixture pin) are datum
-  features (§5.2): keep them free of burrs, solder and adhesive.
+- The **plated alignment notch** at 0° on the rim of every tile (a GND
+  half-slot, 3.4 mm wide × 1.0 mm deep, for the sleeve's copper rib) and the
+  Ø3.0 mm potting hole (for the fixture pin) are datum features (§5.2): keep
+  them free of burrs, solder and adhesive (the notch plating must stay
+  solderable — no mask, no coating).
 - Labelling **(proposed):** no labels on the tiles (no room, they are potted).
   Panel-level 2D code on the programmer strip; the inspection record of each
   tile is kept against that panel code.
@@ -128,11 +130,15 @@ Common parts: `Common/Smash_materials.xlsx` (sheets *Mechanical parts*,
 - The tower is stacked **nose down, inside its sleeve**, on a fixture that
   holds the sleeve (nose end down) and carries **one Ø2.9 mm pin** standing
   up at the potting-hole position (r 13.0 mm from the centre, 135°).
-- **Rotation — the sleeve's rib:** a 1.0 mm axial rib inside the sleeve at
-  285° engages the 1.2 × 1.0 mm rim notch of every board, the 1.2 mm gap of
+- **Rotation — the sleeve's copper rib:** a 2.4 mm wide axial **copper rib**
+  (a C110 insert in the sleeve, `align_rib.step`) at 0° engages the plated
+  1.0 mm deep rim notch (a GND half-slot) of every board, the 2.6 mm gap of
   every spacer ring, the battery holder's axial groove and the floor plate's
   notch. Every part is keyed as it drops in; the ring gap also fixes the
-  ring's orientation.
+  ring's orientation. The rib is also the tower's **heat path**: it is
+  soldered into every board's notch (step 6) and the rib's outer face is a
+  flush copper strip on the sleeve OD (GND; a bench heatsink may clamp on it,
+  keep it insulated from the airframe).
 - **Centring — the pin:** it runs up the Ø3.0 mm potting holes of every board
   and the battery holder's potting channel; the sleeve's bore (Ø34.2 over the
   Ø34.0 boards) does the rest.
@@ -171,6 +177,10 @@ out. Inspect it before stacking.
    through the dam's anchor ring) → 7075 ring → companion_compute → 7075 ring → power_board → PEEK
    GF30 ring → wakeup_board → PEEK GF30 ring → activation_interface → battery
    holder (7075-T6).
+   **Thermal paste** (a silicone-free, potting-compatible paste, ≥ 3 W/(m·K))
+   on the two 7075 rings' ends at the rib gap and in the battery holder's rib
+   groove before each goes in: the rings and the holder bear on the rib's
+   flanks through it (0.1 mm per side).
 3. **Cells:** 3 × Tadiran TLM-1520HPM/P, pre-wired (+ pin trimmed, AWG 30 wire
    soldered flat), into the holder bores from the open aft end (on top).
    **From here on the cells are live and nothing may exceed 85 °C.**
@@ -198,6 +208,11 @@ out. Inspect it before stacking.
       the castellation copper to the pad ring.
     - Bridge each aft-cap lane to its sleeve lane across the cap / sleeve
       joint with Sn42Bi58.
+    - **Copper rib joints:** the rib carries a Ø0.5 mm solder hole at every
+      board's mid-plane (machined before overmoulding, open on the sleeve OD).
+      Fill each with Sn42Bi58 (laser or hot-bar soldering; the rib is a heat
+      sink — preheat it, keep the cells below 85 °C) so the solder runs into
+      the board's plated notch; check every board's GND to the rib (< 0.1 Ω).
 7. **Continuity of every lane** (§6.2).
 8. Lift the tower off the fixture (the pin comes out) and turn it **nose up**.
 9. **Potting:** plug the IR light pipes; the AoP dam (radar) or the optic

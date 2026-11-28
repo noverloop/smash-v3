@@ -195,7 +195,8 @@ def build_tower(*, boards=CORE_BOARDS, slots=(), potting="potting_black",
                 housing=None, feed: str = "ideal",
                 feed_board: str = "wakeup_board", cpw_w_mm: float = 1.0,
                 cpw_gap_mm: float = 0.5, cpw_gnd_mm: float = 2.0,
-                lanes: str | None = None, lanes_tie: str = "power") -> TowerModel:
+                lanes: str | None = None, lanes_tie: str = "power",
+                align_rib_deg: float | None = None, align_rib_w_mm: float = 2.4) -> TowerModel:
     """Assemble the tower.
 
     holder: "al" (PEC skin) | "composite".   rings: "al" | "peek" | "none".
@@ -224,6 +225,10 @@ def build_tower(*, boards=CORE_BOARDS, slots=(), potting="potting_black",
     float — pessimistic: a floating 30-45 mm lane is a half-wave resonator in
     the potting); "all" ties every lane (a signal lane ends on pins / ESD /
     pull-ups, a few pF to ground ≈ a short at 2.4 GHz — the bounding case).
+    align_rib_deg: the sleeve's COPPER alignment / heat rib (cavities.
+    ALIGN_NOTCH_ANGLE_DEG, product: on via cases.option_model) as PEC, soldered
+    into every board's notch (r 16.3 → sleeve OD, flush outside plate), full
+    height, align_rib_w_mm wide; None = no rib (the PEEK rib is not modelled).
     """
     S, notes = [], []
     zb = [BOARD_MID_Z_MM[b] for b in boards]
@@ -380,6 +385,12 @@ def build_tower(*, boards=CORE_BOARDS, slots=(), potting="potting_black",
         S.extend(L)
         notes.append(f"LDS lanes from {lanes}: {len(L) - n_tie} copper pieces, "
                      f"{n_tie} power/GND via ties to the boards")
+    if align_rib_deg is not None:
+        hw = math.degrees(align_rib_w_mm / 2 / BOARD_R_MM)
+        S.append(Sector(f"align_rib_{align_rib_deg:g}", "pec", BOARD_R_MM - 0.7, SLEEVE_R_OUT_MM,
+                        z_lo, z_hi, align_rib_deg - hw, align_rib_deg + hw, priority=9))
+        notes.append(f"copper alignment rib at {align_rib_deg:g}°, {align_rib_w_mm:g} mm, grounded "
+                     "in every board notch")
     return TowerModel(S, ports, list(slots), (z_lo, z_hi), notes)
 
 

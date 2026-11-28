@@ -128,11 +128,13 @@ class TestBGAClassifier:
 
 class TestFabLookups:
     def test_default_fab_encapsulant_kappa(self):
-        """Stycast 2651MM in the default profile gives 0.6 W/(m·K)."""
+        """The default profile's first encapsulant is the tower potting,
+        Stycast 1090 SI (TDS 0.17 W/(m·K)); 2651MM (0.6) stays by name."""
         from smash import default_fab_profile
-        k = _fab_kappa(default_fab_profile(),
-                       "adhesive_encapsulant", default=999.0)
-        assert k == pytest.approx(0.6)
+        fab = default_fab_profile()
+        assert _fab_kappa(fab, "adhesive_encapsulant", default=999.0) == pytest.approx(0.17)
+        assert _fab_kappa(fab, "adhesive_encapsulant", "Stycast 2651MM CAT 23LV",
+                          default=999.0) == pytest.approx(0.6)
 
     def test_default_fab_underfill_kappa(self):
         """Eccobond UF1173 gives 0.55 W/(m·K)."""

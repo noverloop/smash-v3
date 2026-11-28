@@ -81,7 +81,7 @@ CLASSES: dict[str, dict] = {
                     note="switch nodes: smallest copper area that carries the current; no other "
                          "signals under them on the adjacent layer."),
     "HV_33V": dict(width=0.20, clearance=0.13,
-                   note="ACTIVATE_HV / cutter matrix (≤ 15.9 V, ≤ 0.24 A burn; spacing kept at the 33 V value): IPC-2221B B4 "
+                   note="ACTIVATE_HV / cutter matrix (≤ 15.8 V, ≤ 0.24 A burn; spacing kept at the 33 V value): IPC-2221B B4 "
                         "(31-50 V, coated/potted) 0.13 mm."),
     "PWR_PACK": dict(width=2.5, inner_width=6.0, clearance=0.15,
                      note="pack path (BAT_CELLx, BAT_RAW, BAT_PROT, REG_IN_MAIN, COMP_5V_RAW): 1.8 A "
@@ -123,8 +123,9 @@ ANALOG = {
     "COMP_5V_COMP", "COMP_5V_COMP_C", "COMP_5V_PL", "ACTIVATE_COMP", "ACTIVATE_COMP_C",
     "V08_CAP", "COMP_LSE_IN", "XV_PA_VGAIN",
 }
-HV = {"ACTIVATE_HV", "ACTIVATE_SW", "PARACHUTE_CUTTER_ACTIVATE", "PARACHUTE_CUTTER_ACTIVATE_G",
-      "PARACHUTE_CUTTER_ACTIVATE_GD"}
+# ACTIVATE_BST: the TPS61178 bootstrap rides ≈ 5 V above ACTIVATE_SW (≤ ≈ 21 V)
+HV = {"ACTIVATE_HV", "ACTIVATE_SW", "ACTIVATE_BST", "PARACHUTE_CUTTER_ACTIVATE",
+      "PARACHUTE_CUTTER_ACTIVATE_G", "PARACHUTE_CUTTER_ACTIVATE_GD"}
 PACK = {"BAT_CELL1_POS", "BAT_CELL2_POS", "BAT_CELL3_POS", "BAT_RAW", "BAT_PROT",
         "REG_IN_MAIN", "COMP_5V_RAW"}
 # dev board only: bench input → protection → meter → tower / flat feeds

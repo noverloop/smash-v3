@@ -148,7 +148,10 @@ def option_model(option: str, **kw):
     if option in ("A", "B"):
         base.update(holder="composite", cell_rot_deg=70.0)
     else:
-        base.update(holder="al", cell_rot_deg=90.0)
+        # the copper alignment / heat rib (product); align_rib_deg=None removes it
+        from smash.layout import cavities as CAV
+        base.update(holder="al", cell_rot_deg=90.0, align_rib_deg=CAV.ALIGN_NOTCH_ANGLE_DEG,
+                    align_rib_w_mm=CAV.ALIGN_RIB_W_MM)
     base.update(kw)
     return build_tower(**base)
 

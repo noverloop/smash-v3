@@ -87,6 +87,37 @@ def add_pesd2canfd24v_qbz(design, ref: str, **overrides) -> Chip:
                  **overrides)
 
 
+def add_esdcan24yxafhtrb(design, ref: str, **overrides) -> Chip:
+    """ROHM ESDCAN24YXAFHTRB — 2-line bidirectional CAN / CAN FD ESD
+    protection, DFN1010-3W (1.0 × 1.0 × 0.45 mm max), AEC-Q101. V_RWM 24 V,
+    V_BR 25.5-30.0 V, I_R 100 nA max at 24 V, V_CL 35.0 V max at 1 A, C_t
+    3.5 pF max, IEC 61000-4-2 ±15 kV contact, P_PP 220 W / I_PP 6.0 A,
+    T_j 175 °C (DS 2024/08/30 Rev.001 p.1). Pins (1) and (2) to CANH / CANL,
+    (3) common to GND — named K1 / K2 / CC like the PESD2CANFD24V-QB it
+    replaces. Land from the DS p.3 outline (no ROHM land pattern given):
+    signal terminals b 0.20-0.30 × L 0.20-0.30 at e 0.65 on one edge → 0.35 ×
+    0.36 lands reaching 0.08 past the body edge; the common pad D2 0.70-0.90 ×
+    E2 0.40-0.50 on the opposite edge → 0.85 × 0.50 land (0.26 mm gap to the
+    signal lands). Pin 1 is bottom-left in the top view (y-up). 0.45 mm tall:
+    fits the floor plate's 0.7 mm pocket over aft_end's top. Round 44: Mouser
+    2,836 + Digi-Key 2,950 (Japan), Farnell 100 (Thailand). 3D model: not
+    vendored (not faked).
+    OLD: Nexperia PESD2CANFD24V-QBZ (DFN1110D-3; 0 stock, round 42)."""
+    pn = "ESDCAN24YXAFHTRB"
+    pads = [Pad(num="1", position_mm=(-0.325, -0.40), size_mm=(0.35, 0.36)),
+            Pad(num="2", position_mm=(0.325, -0.40), size_mm=(0.35, 0.36)),
+            Pad(num="3", position_mm=(0.0, 0.27), size_mm=(0.85, 0.50))]
+    fp = _fp("ROHM_DFN1010-3W", pads, (1.0, 1.0), 0.45,
+             "ROHM ESDCAN24YXAFH DS p.3 DFN1010-3W outline; land derived (b/L/D2/E2 max + toe)")
+    pins = [Pin(num="1", name="K1", aliases=["CATHODE1"], type="passive"),
+            Pin(num="2", name="K2", aliases=["CATHODE2"], type="passive"),
+            Pin(num="3", name="CC", aliases=["COMMON"], type="passive")]
+    return _chip(design, ref, pn=pn, part_dir=pn, manf="ROHM",
+                 package="DFN1010-3W", size=(1.0, 1.0), height=0.45, fp=fp, pins=pins,
+                 description="CAN FD ESD protection, 2 lines bidirectional, 24 V, 3.5 pF, IEC 61000-4-2 15 kV, DFN1010-3W",
+                 temp_range_c=(-55, 175), **overrides)
+
+
 def add_df2s8_2fs(design, ref: str, **overrides) -> Chip:
     """Toshiba DF2S8.2FS,L3M — unidirectional ESD diode, V_RWM 6.5 V (I_R
     0.5 µA max), V_Z 7.7-8.7 V, IEC 61000-4-2 ±30 kV contact, SOD-923

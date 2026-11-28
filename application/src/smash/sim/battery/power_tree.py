@@ -237,6 +237,19 @@ RADAR_REGS = {
 }
 
 
+# Heat sourcing 2026-11-28 (rounds 36-39, availability/decisions.csv): as-built
+# replacements of two _PRE_R21 entries.
+_HEAT_R36 = {
+    "U_AON_LDO": dict(iq_a=0.3e-6, dropout_v=0.25,
+                      basis="STLQ020C33R (ST, −40…125 °C): Iq 0.3 µA typ; OFF on the shelf"),
+    # OLD: 33 V TPS61175 entry (vout stale since the 7.8–15.8 V cutter rail)
+    # v_out = the nominal cut rail (the cutter load is entered in A at CUTTER_V_NOMINAL)
+    "U_ACT_BOOST": dict(v_out=11.8, eta=0.90, iq_a=1e-3, vin_min=2.7, vin_uvlo=2.3,
+                        l_h=3.3e-6, f_hz=1.0e6, i_sw_max_a=2.4,
+                        basis="TPS61178RNWR sync boost, 3.3 uH, ILIM 187k = 4.0 A typ / ~2.4 A min"),
+}
+
+
 def converters(radar_from: str = "BAT", radar_bucks_low_v: bool = False,
                radar_1v8_buck: bool = False, comp_boost: str = "LTC3124",
                radar_regs: str = "r21") -> tuple[Converter, ...]:
@@ -262,6 +275,8 @@ def converters(radar_from: str = "BAT", radar_bucks_low_v: bool = False,
             c = replace(c, **RADAR_REGS[radar_regs][c.ref])
         if c.ref == "U_COMP_BOOST" and COMP_BOOSTS[comp_boost]:
             c = replace(c, **COMP_BOOSTS[comp_boost])
+        if c.ref in _HEAT_R36:
+            c = replace(c, **_HEAT_R36[c.ref])
         out.append(c)
     out.append(_CAM_BUCK)
     return tuple(out)

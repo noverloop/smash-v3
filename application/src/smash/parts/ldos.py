@@ -863,7 +863,7 @@ def add_stlq020j33r(design, ref: str, **overrides) -> Chip:
 
 def add_stlq020c33r(design, ref: str, **overrides) -> Chip:
     """STMicroelectronics STLQ020C33R — 200 mA ultra-low-Iq LDO,
-    V_OUT=3.3 V fixed, SOT323-5L (5-lead SC-70, 2.0 × 1.25 × 1.0 mm).
+    V_OUT=3.3 V fixed, SOT323-5L (5-lead SC-70, 2.0 × 1.25 × 1.10 mm max).
 
     **This is the Smash-recommended replacement for the hallucinated
     `STLQ020M33R`** in system.py's `add_st25dv_and_wakeup_ldo()` (line
@@ -887,7 +887,7 @@ def add_stlq020c33r(design, ref: str, **overrides) -> Chip:
         datasheet=datasheet_ref(pn, "STLQ020.pdf"),
         package="SOT323-5L (SC-70-5)",
         size_mm=(2.0, 1.25),
-        height_mm=1.0,
+        height_mm=1.1,                 # DS12072 Table 6 SOT323-5L A max 1.10 (OLD: 1.0 nominal)
         temp_range_c=(-40, 125),
         voltage_rating_v=7.0,
         vcc_nominal_v=3.3,

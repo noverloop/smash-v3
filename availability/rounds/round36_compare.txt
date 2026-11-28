@@ -1,0 +1,25 @@
+line                 MPN                          |     MOUSER st lt price coo     |            FARNELL             |            DIGIKEY             | life
+U_DDR R36            MT41K256M16TW-107 AAT:P      |     714   53w   68.64 Taiwan/Ta |       0 52.0w   69.22 United St |       0   26w    0.00 Taiwan    | 
+U_NAND_A+1 R36       MT29F4G01ABAFD12-AAT:F       |    1122   53w    0.00 Taiwan    |    1107 52.0w   37.63 Taiwan    |    1060   13w   40.61 Taiwan    | 
+U_AWR_FLASH R36      MX25V1635FZNQ                |                        - |                        - |       0   52w    1.71 Taiwan    | 
+Y_MPU_HSE R36        SIT8918BA-18-18E-40.000000   |                        - |                        - |       0    1w   12.23 Malaysia  | 
+Y_MPU_HSE alt R36    SIT8918BA-12-18E-40.000000   |                        - |                        - |                        - | 
+Y_MPU_LSE R36        SIT1630AE-H6-DCC-32.768G     |     379   10w    2.89 Malaysia  |     132 14.0w    2.21 Malaysia  |    1196   18w    3.26 Malaysia  | 
+Y_CAM_EXTCLK R36     DSC1001CL1-027.0000T         |       0   16w    0.00           |                        - |       0   34w    1.03 Thailand  | 
+Y_WBA_HSE R36        DSC1001CL5-032.0000T         |       0   16w    0.00           |                        - |       0   34w    1.54 Thailand  | 
+D_IR_TX+2 R36        VSMB1940ITX01                |    1854    4w    0.87 Germany   |       0 22.0w    0.26 Germany   |   12493   15w    0.98 Germany   | 
+C_0603_4U7 R36       GRM188Z71A475KE15D           |       0   53w    0.36 Japan     |   18472 13.0w    0.09 Japan     |       0   17w    0.14 Japan     | 
+C_0603_4U7 alt R36   GRM188C71A475KE11D           |       0   53w    0.36 Japan     |    7925 14.0w    0.12 Japan     |       0   17w    0.14 Japan     | 
+C_0603_10U R36       GRM188Z71A106KA73D           |       0   53w    0.41 Japan     |       0 20.0w    0.12 Japan     |       0   17w    0.15 Japan     | 
+C_0603_10U alt R36   C1608X7T1A106M080AC          |    3587   24w    0.21 Japan     |       0 34.0w    0.24 Japan     |    2562   32w    0.14 Japan     | 
+C_0805_22U_5V R36    GRM21BC81C226ME44L           |       0   53w    0.59 Japan     |       0 19.0w    0.35 Japan     |       0   17w    0.25 Japan     | 
+C_0805_22U_5V alt R3 C2012X6S1C226M125AC          |       0   24w    0.52 Japan     |       0 15.0w    0.53 Japan     |       0   36w    0.35 Japan     | 
+C_BAT_BULK R36       GRM21BZ71A226ME15L           |       0   53w    0.59 Japan     |       0 13.0w    0.30 Japan     |       0   17w    0.20 Japan     | 
+C_BAT_BULK alt R36   C2012X7S1A226M125AC          |       0   24w    0.55 Japan     |       0 38.0w    0.67 Japan     |       0   36w    0.38 Japan     | 
+U_ACTIVATE_BOOST R36 TPS61175QPWPRQ1              |       0   26w    4.83 Taiwan/Ta |                        - |       0   26w    5.69 Taiwan    | 
+U_COMP_BOOST R36     LTC3124IDHC#TRPBF            |       0     w    0.00 Thailand  |                        - |       0   10w    7.77 Malaysia  | Restricted Availability
+U_QPD R36            QP50-6-18U-TO8               |                        - |                        - |                        - | 
+U_DDR alt R36        D2516ECMDXGMEY-U             |                        - |                        - |                        - | 
+U_AWR_FLASH alt R36  W25Q16JVZPJQ                 |                        - |                        - |                        - | 
+
+Digi-Key rows not in the upload:

@@ -1,0 +1,8 @@
+Mfr Part Number,Manufacturer,Quantity,Customer Part Number,Description
+MCP1811BT-033/LB,Microchip,1,U_AON_LDO R39,"nanopower LDO 3.3 V 150 mA Iq 250 nA with EN, 1x1 UDFN, -40..125; check stock + origin"
+MCP1811AT-033/LB,Microchip,1,U_AON_LDO alt R39,"nanopower LDO 3.3 V 150 mA Iq 250 nA, 1x1 UDFN, -40..125; check stock + origin"
+MCP1811BT-033/OT,Microchip,1,U_AON_LDO alt2 R39,"nanopower LDO 3.3 V 150 mA with EN, SOT-23-5, -40..125; check stock + origin"
+STLQ020J33R,STMicroelectronics,1,U_AON_LDO alt3 R39,"nanopower LDO 3.3 V 200 mA Iq 0.3 uA, flip-chip 4, -40..125; check stock + origin"
+STLQ020C33R,STMicroelectronics,1,U_AON_LDO alt4 R39,"nanopower LDO 3.3 V 200 mA Iq 0.3 uA, DFN-6 1.2x1.3, -40..125; check stock + origin"
+ADP166ACPZN-3.3-R7,Analog Devices,1,U_AON_LDO alt5 R39,"nanopower LDO 3.3 V 150 mA Iq 0.6 uA, LFCSP-4 1x1, -40..125; check stock + origin"
+NCP171AMX330325TCG,onsemi,1,U_AON_LDO alt6 R39,"dual-mode LDO 3.3 V, 50 nA LP mode, XDFN-4 1x1, -40..125 TJ; check stock + origin"

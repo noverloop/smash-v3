@@ -1,0 +1,9 @@
+Mfr Part Number,Manufacturer,Quantity,Customer Part Number,Description
+IS25LP080D-JKLE,ISSI,1,U_AWR_FLASH R41,"8 Mb QSPI NOR WSON-8 6x5 mm, -40..105 (same land as the routed MX25V8035FZNI); check stock + origin"
+IS25LP016D-JKLE,ISSI,1,U_AWR_FLASH alt R41,"16 Mb QSPI NOR WSON-8 6x5 mm, -40..105; check stock + origin"
+IS25LP080D-JULE,ISSI,1,U_AWR_FLASH alt2 R41,"8 Mb QSPI NOR USON-8 2x3 mm, -40..105; check stock + origin"
+S25FL064LABNFV010,Infineon,1,U_AWR_FLASH alt3 R41,"64 Mb QSPI NOR WSON-8 6x5 mm, -40..105; check stock + origin"
+W25Q16JVZPJQ,Winbond,1,U_AWR_FLASH alt4 R41,"16 Mb QSPI NOR WSON-8 6x5 mm, -40..105; check stock + origin"
+74438356033,Wurth Elektronik,1,L_ACTIVATE R41,"power inductor 3.3 uH WE-MAPI 4020 4.0x4.0x2.0 (TPS61178 boost, same family as L_BOOST_COMP); check stock + origin"
+74438356022,Wurth Elektronik,1,L_ACTIVATE alt R41,"power inductor 2.2 uH WE-MAPI 4020 4.0x4.0x2.0; check stock + origin"
+XGL4020-332MEC,Coilcraft,1,L_ACTIVATE alt2 R41,"power inductor 3.3 uH XGL4020 4.0x4.0x2.1; check stock + origin"

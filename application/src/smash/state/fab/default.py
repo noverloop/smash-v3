@@ -206,7 +206,23 @@ def default_fab_profile() -> FabProfile:
                  note="WLCSP die-area underfill (Hysol FP4549 'or "
                       "equivalent') — modeled as the characterized Eccobond "
                       "UF1173 pending the FP4549 datasheet"),
-        # Vacuum-potting encapsulant — Henkel "LOCTITE STYCAST 2651MM
+        # The tower potting — Henkel "LOCTITE STYCAST 1090 SI + CAT 23LV"
+        # (selected by the user 2026-11-23 for the antennas + tower FEA).
+        # Black low-density SYNTACTIC epoxy, TDS (2023-05): thermal
+        # conductivity 0.17 W/(m·K), CTE 54 ppm/°C, SG 0.72 cured, mixed
+        # viscosity low (catalyst 20-30 cP), operating −65…+105 °C, flexural
+        # strength 28 MPa. Tg not in the TDS (105 °C ceiling used as tg_c).
+        # E 2.5 GPa is the tower-FEA assumption (fea.tower_axisym). Thermal
+        # consequence (sim.thermal.tower): ~3.5× less conductive than 2651MM,
+        # the tower runs on heat capacity in descent.
+        Adhesive(name="Stycast 1090 SI CAT 23LV", role="encapsulant",
+                 thermal_w_mk=0.17, cte_ppm_k=54.0,
+                 youngs_modulus_gpa=2.5, poisson_ratio=0.32,
+                 tg_c=105, density_g_cm3=0.72,
+                 note="the tower potting: low-density syntactic epoxy, "
+                      "low loss at 2-5 GHz, thermally an insulator "
+                      "(0.17 W/(m·K)), operating −65…+105 °C"),
+        # Alternative vacuum-potting encapsulant — Henkel "LOCTITE STYCAST 2651MM
         # CAT 23LV" TDS (April 2020, in Research/). Black filled epoxy,
         # mixed viscosity ~30 000 cP, Shore D 86 ⇒ E ≈ 4 GPa. The
         # CAT 23LV catalyst variant is the low-viscosity option (25 cP
@@ -215,7 +231,8 @@ def default_fab_profile() -> FabProfile:
         # `tools/run_bend_sim.py` notes). Thermal conductivity 0.6 W/(m·K)
         # gives ~3.3× better heat removal from PMICs / SoC / AWR
         # than the unfilled clear 1266. Op range -65 to +125 °C.
-        # Selected as the design's default encapsulant because the
+        # Now the alternative: 1090 SI won on antenna loss + tower FEA.
+        # OLD: Selected as the design's default encapsulant because the
         # +33–67 % forward-G envelope across the bottleneck boards
         # (radar, companion_compute, activation_interface, camera) is
         # worth the loss of visual inspectability through the cured

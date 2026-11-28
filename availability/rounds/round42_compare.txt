@@ -1,0 +1,22 @@
+line                 MPN                          |     MOUSER st lt price coo     |            FARNELL             |            DIGIKEY             | life
+D_CAN_TVS+1 R42      PESD2CANFD24V-QBZ            |       0   95w    0.49 Malaysia  |                        - |       0   30w    0.41 China     | 
+R_IR_TX_A_Q+5 R42    CRCW060327R0FKEA             |   88074   18w    0.09 Taiwan    |   53243 20.0w    0.02 Israel    |   95412   21w    0.10 Israel    | 
+R_COIL_1+3 R42       CRCW060347R0FKEA             |  219921   18w    0.09 Israel    |   34028 16.0w    0.02 Israel    |  150954   21w    0.10 Israel    | 
+R_ACTIVATE_ILIM R42  CRCW0402187KFKED             |   31985   18w    0.09 Taiwan    |       0 20.0w    0.02 Taiwan    |  110058   21w    0.10 Taiwan    | 
+R_ACTIVATE_FB2 R42   CRCW040226K7FKED             |   47218   18w    0.09 Taiwan    |   10350 20.0w    0.04 Taiwan    |  103948   21w    0.10 Taiwan    | 
+R_ACTIVATE_FB3+1 R42 CRCW0402107KFKED             |   94197   18w    0.10 Taiwan    |   18503 20.0w    0.02 Taiwan    |  101587   21w    0.11 Israel    | 
+R_ACTIVATE_COMP R42  CRCW040213K3FKED             |   25784   18w    0.10 Taiwan    |    8012 20.0w    0.02 Taiwan    |  116574   21w    0.11 Israel    | 
+C_ACTIVATE_COMP R42  C0402C153K3RACTU             |    8389   24w    0.49 Mexico    |      29 26.0w    0.28 Mexico    |   24989   17w    0.55 Mexico    | 
+R_AWR13_FB1 R42      CRCW0402121KFKED             |   85559   18w    0.10 Taiwan    |   11620 20.0w    0.02 Israel    |  106003   21w    0.11 Taiwan    | 
+Y_AWR_XTAL R42       CX2016SA40000D0GSSCC         |       0   18w    0.52 Japan     |       0 23.0w    1.11 Japan     |       0   18w    0.59 Japan     | 
+C_AWR_XTAL_P+1 R42   C0603C479C5GACTU             |   59483   44w    0.27 Mexico    |   52750 35.0w    0.28 Mexico    |   43014   22w    0.50 Mexico    | 
+C_BOOST_COMP R42     C0603C821J5GACTU             |   10164   44w    0.17 Mexico    |    8431 43.0w    0.11 Mexico    |   13232   22w    0.19 Mexico    | 
+C_BOOST_COMP_F R42   C0603C221J5GACTU             |  489780   44w    0.11 Mexico    |   25012 14.0w    0.06 Mexico    |  217934   22w    0.12 Mexico    | 
+R_PWR_FB1 R42        CRCW0402453KFKED             |  140378   18w    0.09 Taiwan    |    8224 20.0w    0.04 Israel    |   33832   21w    0.10 Taiwan    | 
+Y_LR_TCXO_MEMS R42   SiT5356AECFQ-33N0-32.000000T |                        - |                        - |                        - | 
+C_ANT_S1_DCBLK R42   04025A2R7BAT2A               |    8153   22w    0.13 Taiwan    |                        - |   85634   22w    0.25 China     | 
+C_ANT_S1_SHUNT R42   04025A2R0BAT2A               |   28754   22w    0.31 China     |                        - |    8869   22w    0.35 China     | 
+L_XV_PA_VDD1 R42     LQG15WH0N7B02D               |    8849   12w    0.19 Japan     |    4520 27.0w    0.15 Japan     |    8805   19w    0.21 Japan     | 
+C_ANT_S4_MATCH R42   04025A0R9BAT2A               |       0   24w    0.47 El Salvad |                        - |       0   24w    0.06 China     | 
+
+Digi-Key rows not in the upload:

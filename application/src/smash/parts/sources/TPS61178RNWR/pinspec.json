@@ -1,0 +1,100 @@
+{
+  "_meta": {
+    "manf_pn": "TPS61178RNWR",
+    "datasheet": "TI SLVSDA7E (Aug 2019)",
+    "datasheet_section": "§6 Pin Configuration and Functions (13-pin RNW); RNW0013A outline + example board layout 4222804/C",
+    "package": "VQFN-HR-13 (RNW) 3.0×3.5×1.0 mm; pads 6-8 are long bars (PGND, SW, VOUT)",
+    "verified_by": "2026-11-28 (Claude, from the PDF)",
+    "verified_from_pdf": "application/src/smash/parts/sources/TPS61178RNWR/tps61178.pdf",
+    "notes": "[height_max_mm: RNW0013A '1 MAX'] [temp] DS §7.3 Recommended Operating Conditions: TJ −40…125 °C (abs max 150); orderable code table −40 to 125",
+    "height_max_mm": 1.0,
+    "operating_temp_c": [
+      -40,
+      125
+    ]
+  },
+  "pins": [
+    {
+      "num": "1",
+      "name": "FREQ",
+      "type": "input",
+      "aliases": [
+        "FREQ/SYNC",
+        "SYNC"
+      ],
+      "note": "f_SW resistor to AGND or sync clock; must not float"
+    },
+    {
+      "num": "2",
+      "name": "AGND",
+      "type": "ground"
+    },
+    {
+      "num": "3",
+      "name": "ILIMIT",
+      "type": "input",
+      "note": "R to AGND sets peak current limit (745/I kΩ)"
+    },
+    {
+      "num": "4",
+      "name": "COMP",
+      "type": "io",
+      "note": "error-amplifier output; RC to AGND"
+    },
+    {
+      "num": "5",
+      "name": "FB",
+      "type": "input"
+    },
+    {
+      "num": "6",
+      "name": "PGND",
+      "type": "ground"
+    },
+    {
+      "num": "7",
+      "name": "SW",
+      "type": "io"
+    },
+    {
+      "num": "8",
+      "name": "VOUT",
+      "type": "power"
+    },
+    {
+      "num": "9",
+      "name": "DISDRV",
+      "type": "output",
+      "note": "load-disconnect FET gate drive; leave floating if unused"
+    },
+    {
+      "num": "10",
+      "name": "VCC",
+      "type": "power",
+      "note": "internal 6 V regulator output, > 1.0 µF and ≥ 10 × C_BST (§6, §9.2.4.4.5)",
+      "max_v": 7.0,
+      "abs_max_ref": "TPS61178 SLVSDA7E §7.1: VCC −0.3 to 7 V"
+    },
+    {
+      "num": "11",
+      "name": "EN",
+      "type": "input",
+      "note": "800 kΩ internal pull-down"
+    },
+    {
+      "num": "12",
+      "name": "VIN",
+      "type": "power"
+    },
+    {
+      "num": "13",
+      "name": "BST",
+      "type": "power",
+      "note": "≥ 0.1 µF to SW",
+      "max_v_to": {
+        "SW": 7.0
+      },
+      "abs_max_ref": "TPS61178 SLVSDA7E §7.1 Absolute Maximum Ratings: BST −0.3 to SW + 7 V"
+    }
+  ]
+}

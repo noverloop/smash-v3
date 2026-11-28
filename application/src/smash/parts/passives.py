@@ -1133,14 +1133,15 @@ def add_capacitor_grm31cr60j476me19l(design, ref: str, *, value: str = "47uF", *
 add_capacitor_grm31cr60j476me19l.array_value = "47uF"
 
 
-def _grm21_22u(design, ref, *, pn, volts, value="22uF", **overrides) -> Chip:
+def _grm21_22u(design, ref, *, pn, volts, value="22uF", manf="Murata", dielectric="X5R",
+               temp_range_c=(-55, 85), **overrides) -> Chip:
     fp = _stock_smd_2pad(name="Capacitor_SMD:C_0805_2012Metric", size_mm=(2.0, 1.25), height_mm=1.25,
                          pad_size=(1.15, 1.45), pad_pitch_mm=1.95, package_class="0805")
     fields = dict(
-        manf="Murata", manf_pn=pn, canonical_id=canonical_id(pn), name=pn, value=value,
-        description=f"Murata 0805 X5R 22 µF {volts} V", package="0805", dielectric="X5R",
+        manf=manf, manf_pn=pn, canonical_id=canonical_id(pn), name=pn, value=value,
+        description=f"{manf} 0805 {dielectric} 22 µF {volts} V", package="0805", dielectric=dielectric,
         size_mm=(2.0, 1.25), height_mm=1.25, capacitance_f=parse_capacitance_f(value),
-        voltage_rating_v=float(volts), temp_range_c=(-55, 85), weight_g=weight_g_for_passive("0805"),
+        voltage_rating_v=float(volts), temp_range_c=temp_range_c, weight_g=weight_g_for_passive("0805"),
         standards=["RoHS", "Pb-Free"], pins=_two_pin(), footprint=fp,
         note="(2026-11-22) ceramic bank replacing a polymer (height round 16, availability/decisions.csv).",
     )
@@ -1149,19 +1150,27 @@ def _grm21_22u(design, ref, *, pn, volts, value="22uF", **overrides) -> Chip:
 
 
 def add_capacitor_grm21br61a226me44l(design, ref: str, *, value: str = "22uF", **overrides) -> Chip:
-    """Murata GRM21BR61A226ME51L — 22 µF 10 V X5R 0805, 1.25 mm. Bank
-    element for the battery rails (BAT_RAW / BAT_PROT); ~50-60 % left at 4 V
-    bias. Second source TDK C2012X5R1A226M125AB (same size, availability/
-    bom_alternates). (Function name kept for its call sites.)"""
-    return _grm21_22u(design, ref, pn="GRM21BR61A226ME51L", volts=10, value=value, **overrides)
+    """TDK C2012X6S1A226M125AC — 22 µF 10 V X6S (−55…105 °C) 0805, 1.25 mm.
+    Bank element for the battery rails (BAT_RAW / BAT_PROT, ≤ 4.2 V). Heat
+    sourcing rounds 36-37 (availability/decisions.csv): X5R stops at 85 °C;
+    Farnell stocked, Japan. Alternates Murata GRM21BC81A226ME44L / Taiyo Yuden
+    LMK212BC6226MG-T (same size). (Function name kept for its call sites.)
+    OLD: Murata GRM21BR61A226ME51L X5R (−55…85 °C)."""
+    return _grm21_22u(design, ref, pn="C2012X6S1A226M125AC", volts=10, value=value, manf="TDK",
+                      dielectric="X6S", temp_range_c=(-55, 105), **overrides)
 
 
 add_capacitor_grm21br61a226me44l.array_value = "22uF"
 
 
 def add_capacitor_grm21br61e226me44l(design, ref: str, *, value: str = "22uF", **overrides) -> Chip:
-    """Murata GRM21BR61E226ME44L — 22 µF 25 V X5R 0805, 1.25 mm max (5 V rails)."""
-    return _grm21_22u(design, ref, pn="GRM21BR61E226ME44L", volts=25, value=value, **overrides)
+    """TDK C2012X6S1C226M125AC — 22 µF 16 V X6S (−55…105 °C) 0805, 1.25 mm
+    (rails ≤ 5 V). Heat sourcing rounds 36-37: no 0805 22 µF ≥ 16 V reaches
+    125 °C; Farnell 15 wk, Japan; alternate Murata GRM21BC81C226ME44L.
+    (Function name kept for its call sites.)
+    OLD: Murata GRM21BR61E226ME44L X5R 25 V (−55…85 °C)."""
+    return _grm21_22u(design, ref, pn="C2012X6S1C226M125AC", volts=16, value=value, manf="TDK",
+                      dielectric="X6S", temp_range_c=(-55, 105), **overrides)
 
 
 def add_inductor_we_mapi_74438356047(design, ref: str, **overrides) -> Chip:
@@ -1190,6 +1199,36 @@ def add_inductor_we_mapi_74438356047(design, ref: str, **overrides) -> Chip:
     return design.add_chip(ref=ref, **fields)
 
 
+def add_inductor_we_mapi_74438356033(design, ref: str, **overrides) -> Chip:
+    """Würth WE-MAPI 4020 74438356033 — 3.3 µH ±20 %, the 74438356047's body
+    (4.1 × 4.1 × 2.1 mm max, same 0.98 × 3.7 land at 2.37 mm pitch, same STEP
+    outline). Würth DS rev 003.002 (2026-09-01, sources/74438356033): ISAT
+    3.55 A at −10 % L / 7.1 A at −30 %, IRP 5.15 A (ΔT 40 K), RDC 39.9 typ /
+    48 mΩ max, operating −40…+125 °C; no vias or traces under the part.
+    TPS61178 cutter boost (L_ACTIVATE): ≈ 1.3 A operating peak, far below
+    ISAT 10 %; at the 187k current limit's ≈ 4.7 A maximum (fault / start-up
+    only) L rolls off 10-30 % — inside TI's 20-35 % allowance. Round 41: all
+    three suppliers, South Korea.
+    OLD: "Isat 5.5 A, IR 3.6 A" (distributor parametrics, not the datasheet)."""
+    pn = "74438356033"
+    base = "74438356047"
+    fp_mod = src(base, f"{base}.kicad_mod")
+    fp = Footprint(name="WE-MAPI_4020", package_class="WE-MAPI 4020", pads=pads_from_kicad_mod(fp_mod),
+                   body_outline=[(-2.05, -2.05), (2.05, -2.05), (2.05, 2.05), (-2.05, 2.05), (-2.05, -2.05)],
+                   size_mm=(4.1, 4.1), height_mm=2.1, model_3d_path=datasheet_ref(base, f"{base}.stp"),
+                   source="samacsys").ensure_courtyard_clearance()
+    fields = dict(
+        manf="Würth Elektronik", manf_pn=pn, canonical_id=canonical_id(pn), name=pn, value="3.3uH",
+        description="Würth WE-MAPI 4020 3.3 µH power inductor, Isat 3.55 A (10 %) / 7.1 A (30 %), 48 mΩ max",
+        package="WE-MAPI 4020", size_mm=(4.1, 4.1), height_mm=2.1, inductance_h=3.3e-6,
+        temp_range_c=(-40, 125),
+        standards=["AEC-Q200", "RoHS"], pins=[Pin(num="1", name="1", type="io"), Pin(num="2", name="2", type="io")],
+        footprint=fp, note="Heat sourcing round 41 (availability/decisions.csv); land + STEP of the 74438356047 (same body).",
+    )
+    fields.update(overrides)
+    return design.add_chip(ref=ref, **fields)
+
+
 def add_capacitor_tdk_c2012x7r1h225k125ac(design, ref: str, *, value: str = "2.2uF", **overrides) -> Chip:
     """TDK C2012X7R1H225K125AC — 2.2 µF 50 V X7R 0805, 1.25 mm thickness
     (vs the 1.45 mm KEMET C0805C225K5RACTU): smaller-parts round 17
@@ -1211,9 +1250,10 @@ def add_capacitor_tdk_c2012x7r1h225k125ac(design, ref: str, *, value: str = "2.2
 
 
 def add_capacitor_tdk_c2012x7r1h475k125ac(design, ref: str, *, value: str = "4.7uF", **overrides) -> Chip:
-    """TDK C2012X7R1H475K125AC — 4.7 µF 50 V X7R 0805, 1.25 mm. TPS61175
-    cutter-boost output (≤ 15.9 V): three in parallel keep ≥ 4.7 µF under DC
-    bias (SLVS892F §7.3). Second source Murata GRM21BC71H475KE11L (X7S, same
+    """TDK C2012X7R1H475K125AC — 4.7 µF 50 V X7R 0805, 1.25 mm. TPS61178
+    cutter-boost output (≤ 15.8 V): three in parallel, ≈ 6 µF left under DC
+    bias — loop stability only (generator COMP network).
+    OLD: TPS61175 output, ≥ 4.7 µF (SLVS892F §7.3), ≤ 15.9 V. Second source Murata GRM21BC71H475KE11L (X7S, same
     0805 1.25 mm; availability/bom_alternates). KiCad stock 0805 land."""
     pn = "C2012X7R1H475K125AC"
     fp = _stock_smd_2pad(name="Capacitor_SMD:C_0805_2012Metric", size_mm=(2.0, 1.25),
@@ -1225,7 +1265,7 @@ def add_capacitor_tdk_c2012x7r1h475k125ac(design, ref: str, *, value: str = "4.7
         size_mm=(2.0, 1.25), height_mm=1.25, capacitance_f=parse_capacitance_f(value),
         voltage_rating_v=50.0, temp_range_c=(-55, 125), weight_g=weight_g_for_passive("0805"),
         standards=["RoHS", "Pb-Free"], pins=_two_pin(), footprint=fp,
-        note="50 V X7R on the ≤ 15.9 V cutter rail; three in parallel for ≥ 4.7 µF effective.",
+        note="50 V X7R on the ≤ 15.8 V cutter rail; three in parallel for ≥ 4.7 µF effective.",
     )
     fields.update(overrides)
     return design.add_chip(ref=ref, **fields)
@@ -1275,19 +1315,23 @@ def add_capacitor_tdk_c3225x7r2a475k230ab(design, ref: str, *, value: str = "4.7
 
 
 def add_capacitor_samsung_cl10a106kp8nnnc(design, ref: str, *, value: str = "10uF", **overrides) -> Chip:
-    """Samsung CL10A106KP8NNNC — 10 µF 10 V X5R 0603, 0.8 mm. Pairs replace
-    the 1.1 mm KEMET T491T 22 µF tantalum on rails ≤ 3.3 V (round 19,
-    2026-11-22: Digi-Key 75,367, Philippines; single stocked supplier,
-    user-accepted exception). Not used ≥ 5 V (DC-bias loss)."""
-    pn = "CL10A106KP8NNNC"
+    """TDK C1608X7T1A106M080AC — 10 µF 10 V X7T (−55…125 °C) 0603, 0.8 mm.
+    Pairs replace the 1.1 mm KEMET T491T 22 µF tantalum on rails ≤ 3.3 V;
+    also the 10 µF bulk on rails ≤ 4.2 V. Not used ≥ 5 V (DC-bias loss).
+    (Function name kept for its call sites.)
+    OLD: Samsung CL10A106KP8NNNC X5R (85 °C)."""
+    # (2026-11-28) heat sourcing rounds 36-37: TDK C1608X7T1A106M080AC X7T
+    # (−55…125 °C), Mouser 3,587 / Digi-Key 2,562, Japan.
+    # OLD: Samsung CL10A106KP8NNNC X5R (−55…85 °C)
+    pn = "C1608X7T1A106M080AC"
     fp = _stock_smd_2pad(name="Capacitor_SMD:C_0603_1608Metric", size_mm=(1.6, 0.8),
                          height_mm=0.8, pad_size=(0.85, 0.95), pad_pitch_mm=1.60,
                          package_class="0603")
     fields = dict(
-        manf="Samsung Electro-Mechanics", manf_pn=pn, canonical_id=canonical_id(pn), name=pn,
-        value=value, description="Samsung 0603 X5R 10 µF 10 V, 0.8 mm", package="0603",
-        dielectric="X5R", size_mm=(1.6, 0.8), height_mm=0.8,
-        capacitance_f=parse_capacitance_f(value), voltage_rating_v=10.0, temp_range_c=(-55, 85),
+        manf="TDK", manf_pn=pn, canonical_id=canonical_id(pn), name=pn,
+        value=value, description="TDK 0603 X7T 10 µF 10 V, 0.8 mm", package="0603",
+        dielectric="X7T", size_mm=(1.6, 0.8), height_mm=0.8,
+        capacitance_f=parse_capacitance_f(value), voltage_rating_v=10.0, temp_range_c=(-55, 125),
         weight_g=weight_g_for_passive("0603"), standards=["RoHS", "Pb-Free"], pins=_two_pin(),
         footprint=fp,
         note="2 × 10 µF replace one 22 µF T491T on ≤ 3.3 V rails (smaller and 0.3 mm lower).",
@@ -1300,19 +1344,22 @@ add_capacitor_samsung_cl10a106kp8nnnc.array_value = "10uF"
 
 
 def add_capacitor_kemet_c0603c475k8pactu(design, ref: str, *, value: str = "4.7uF", **overrides) -> Chip:
-    """KEMET C0603C475K8PACTU — 4.7 µF 10 V X5R 0603, 0.8 mm (≈ 3.5 µF left
-    at 2.5 V, ≈ 2.8 µF at 3.3 V). One part per 4.7 µF position on rails
-    ≤ 3.6 V. Alternate: Murata GRM188R61A475KE15D (availability/
-    bom_alternates)."""
-    pn = "C0603C475K8PACTU"
+    """TDK C1608X7S1A475K080AC — 4.7 µF 10 V X7S (−55…125 °C) 0603, 0.8 mm.
+    One part per 4.7 µF position on rails ≤ 3.6 V. Alternate: Murata
+    GRM188Z71A475KE15D (X7R). (Function name kept for its call sites.)
+    OLD: KEMET C0603C475K8PACTU X5R (85 °C)."""
+    # (2026-11-28) heat sourcing round 37: TDK C1608X7S1A475K080AC X7S
+    # (−55…125 °C), stocked at Mouser / Farnell / Digi-Key, Japan.
+    # OLD: KEMET C0603C475K8PACTU X5R (−55…85 °C)
+    pn = "C1608X7S1A475K080AC"
     fp = _stock_smd_2pad(name="Capacitor_SMD:C_0603_1608Metric", size_mm=(1.6, 0.8),
                          height_mm=0.8, pad_size=(0.85, 0.95), pad_pitch_mm=1.60,
                          package_class="0603")
     fields = dict(
-        manf="KEMET", manf_pn=pn, canonical_id=canonical_id(pn), name=pn,
-        value=value, description="KEMET 0603 X5R 4.7 µF 10 V, 0.8 mm", package="0603",
-        dielectric="X5R", size_mm=(1.6, 0.8), height_mm=0.8,
-        capacitance_f=parse_capacitance_f(value), voltage_rating_v=10.0, temp_range_c=(-55, 85),
+        manf="TDK", manf_pn=pn, canonical_id=canonical_id(pn), name=pn,
+        value=value, description="TDK 0603 X7S 4.7 µF 10 V, 0.8 mm", package="0603",
+        dielectric="X7S", size_mm=(1.6, 0.8), height_mm=0.8,
+        capacitance_f=parse_capacitance_f(value), voltage_rating_v=10.0, temp_range_c=(-55, 125),
         weight_g=weight_g_for_passive("0603"), standards=["RoHS", "Pb-Free"], pins=_two_pin(),
         footprint=fp,
     )

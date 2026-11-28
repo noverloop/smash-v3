@@ -1,0 +1,11 @@
+line                 MPN                          |     MOUSER st lt price coo     |            FARNELL             |            DIGIKEY             | life
+U_AWR_FLASH R41      IS25LP080D-JKLE              |      32   30w    2.64 Taiwan/Ch |                        - |     889   30w    2.53 Taiwan    | 
+U_AWR_FLASH alt R41  IS25LP016D-JKLE              |       0   30w    3.09 Taiwan/Ch |                        - |       0   30w    3.05 Taiwan    | 
+U_AWR_FLASH alt2 R41 IS25LP080D-JULE              |                        - |                        - |       0   30w    2.27 Taiwan    | 
+U_AWR_FLASH alt3 R41 S25FL064LABNFV010            |    5395   23w    1.74 China/Tai |       0 25.0w    1.21 Malaysia  |       0   23w    2.05 China     | 
+U_AWR_FLASH alt4 R41 W25Q16JVZPJQ                 |                        - |                        - |                        - | 
+L_ACTIVATE R41       74438356033                  |     152   42w    1.72 Korea, Re |    2616 42.0w    2.09 South Kor |     814   42w    1.94 South Kor | 
+L_ACTIVATE alt R41   74438356022                  |   21935   42w    1.72 Korea, Re |    1935 42.0w    1.97 South Kor |       3   42w    1.94 South Kor | 
+L_ACTIVATE alt2 R41  XGL4020-332MEC               |                        - |                        - |                        - | 
+
+Digi-Key rows not in the upload:

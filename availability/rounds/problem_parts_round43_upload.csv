@@ -1,0 +1,9 @@
+Mfr Part Number,Manufacturer,Quantity,Customer Part Number,Description
+PESD2CANFD24U-QBZ,Nexperia,2,D_CAN_TVS+1 R43,"CAN FD ESD 2-line 24 V, DFN1110D-3 (same land as PESD2CANFD24V-QBZ, 0 stock R42); check stock + origin"
+PESD2CANFD24V-TR,Nexperia,2,D_CAN_TVS alt R43,"CAN FD ESD 2-line 24 V, SOT-23; check stock + origin"
+ESDCAN24-2BLY,STMicroelectronics,2,D_CAN_TVS alt2 R43,"CAN ESD 2-line 24 V, SOT-23; check stock + origin"
+ESD2CAN24WDXARQ1,Texas Instruments,2,D_CAN_TVS alt3 R43,"CAN ESD 2-line 24 V, AEC-Q101; check package + stock + origin"
+ESDCAN24HXYFHT116,ROHM,2,D_CAN_TVS alt4 R43,"CAN ESD 2-line 24 V; check package + stock + origin"
+GJM1555C1H2R0BB01D,Murata,1,C_ANT_S1_SHUNT R43,"0402 C0G 2.0 pF +-0.1 pF high-Q (04025A2R0BAT2A is China-only R42); check stock + origin"
+GJM1555C1H2R7BB01D,Murata,1,C_ANT_S1_DCBLK R43,"0402 C0G 2.7 pF +-0.1 pF high-Q (04025A2R7BAT2A: Mouser Taiwan only); check stock + origin"
+GJM1555C1HR90BB01D,Murata,1,C_ANT_S4_MATCH R43,"0402 C0G 0.9 pF +-0.1 pF high-Q (04025A0R9BAT2A 0 stock R42); check stock + origin"

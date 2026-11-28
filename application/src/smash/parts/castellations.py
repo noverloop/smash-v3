@@ -48,7 +48,22 @@ SIGNAL_SECTOR_CENTRE_DEG = 0.0
 SIGNAL_SECTOR_HALF_DEG = 105.0
 SEAM_ANGLES_DEG = (105.0, 285.0)
 SEAM_HALF_WIDTH_DEG = 4.0
-RESERVED_SECTORS_DEG = tuple((a, SEAM_HALF_WIDTH_DEG) for a in SEAM_ANGLES_DEG)
+# Copper alignment / heat RIB at 0° (cavities.ALIGN_NOTCH_ANGLE_DEG): its
+# plated half-slot is ALIGN_NOTCH_SLOT_MM[1] wide at the rim; castellation
+# pads (Ø CAST_PAD_MM) keep 0.3 mm (PCBWay castellation edge-to-edge) from it.
+from smash.layout import cavities as _CAV
+RIB_ANGLE_DEG = _CAV.ALIGN_NOTCH_ANGLE_DEG
+RIB_PAD_RING_MM = 0.15            # face copper round the rib's plated slot
+RIB_HALF_WIDTH_DEG = math.degrees((_CAV.ALIGN_NOTCH_SLOT_MM[1] / 2 + RIB_PAD_RING_MM
+                                   + CAST_PAD_MM / 2 + 0.15) / 17.0)   # 0.15 mm copper gap
+# The lane ALLOCATION runs on the seam stripes only — as it did before the rib
+# moved to 0°, so every lane keeps its angle (the wakeup / compute / radar
+# boards are routed); `_vacate_rib_stripe` then moves just the pads that fall
+# in the rib stripe to the nearest free angle. The contract's reserved list
+# (and every check) includes the rib stripe.
+_ALLOC_RESERVED_DEG = tuple((a, SEAM_HALF_WIDTH_DEG) for a in SEAM_ANGLES_DEG)
+RESERVED_SECTORS_DEG = _ALLOC_RESERVED_DEG + ((RIB_ANGLE_DEG, RIB_HALF_WIDTH_DEG),)
+# OLD: RESERVED_SECTORS_DEG = the two seam stripes only (the rib sat in the 285° one)
 # GND: no lanes — fixed castellations in the antenna sector on every rigid
 # board. (2026-11-17) One PAIR per slot antenna, flanking its feed in the
 # middle of the CPW ground bands (smash.parts.antenna_slots): they bond the
@@ -114,7 +129,7 @@ def _ring_angles(r: float) -> list:
     step = 360.0 / n
     out = [round(k * step, 3) for k in range(n)
            if not any(min(abs(k * step - c), 360 - abs(k * step - c)) < hw
-                      for c, hw in RESERVED_SECTORS_DEG)]
+                      for c, hw in _ALLOC_RESERVED_DEG)]
     return sorted(out, key=lambda a: (a - SEAM_ANGLES_DEG[0]) % 360.0)
 
 
@@ -157,7 +172,7 @@ def _lane_angles(r: float) -> list:
         if not _in_signal_sector(ang):
             continue
         if any(min(abs(ang - c), 360 - abs(ang - c)) < hw
-               for c, hw in RESERVED_SECTORS_DEG):
+               for c, hw in _ALLOC_RESERVED_DEG):
             continue
         out.append(round(ang, 3))
     # fill from the sector centre outward, so lanes cluster round 0°
@@ -592,9 +607,15 @@ def castellation_contract(design, panel, boards, plug_groups=None,
     if overflow and not quiet:      # (lane_budget's "dedicated" estimate runs quiet)
         print(f"  WARNING: castellations: {len(overflow)} net(s) short of "
               f"lanes: {', '.join(overflow[:10])}", file=sys.stderr)
+    n_angles = len(angles) + len(upper_angles)
+    moved, n_in_rib = _vacate_rib_stripe(lanes, debug, plug, r, angles, upper_angles)
+    if moved and not quiet:
+        print(f"  castellations: {len(moved)} pad(s) moved out of the {RIB_ANGLE_DEG:g}° rib "
+              f"stripe: " + ", ".join(f"{k}@{b or 'all'} {a0:g}→{a1:g}°" for k, b, a0, a1 in moved))
     return {"pitch_mm": CAST_PITCH_MM, "radius_mm": r,
             "lane_policy": policy, "overflow": list(overflow),
-            "n_angles": len(angles) + len(upper_angles), "n_used": used,
+            "n_angles": n_angles - n_in_rib, "n_used": used,
+            "rib_moved": [list(m) for m in moved],
             "reserved_deg": [list(s) for s in RESERVED_SECTORS_DEG],
             "signal_sector_deg": [SIGNAL_SECTOR_CENTRE_DEG - SIGNAL_SECTOR_HALF_DEG,
                                   SIGNAL_SECTOR_CENTRE_DEG + SIGNAL_SECTOR_HALF_DEG],
@@ -608,6 +629,128 @@ def castellation_contract(design, panel, boards, plug_groups=None,
             "plug": plug,
             "debug": debug,
             "lanes": lanes}
+
+
+def _in_rib(a: float) -> bool:
+    return min(abs(a - RIB_ANGLE_DEG) % 360, 360 - abs(a - RIB_ANGLE_DEG) % 360) < RIB_HALF_WIDTH_DEG
+
+
+def _vacate_rib_stripe(lanes: dict, debug: dict, plug: list, r: float,
+                       angles: list, upper_angles: list) -> tuple:
+    """Move every castellation that the allocation put inside the copper rib's
+    stripe (RIB_ANGLE_DEG ± RIB_HALF_WIDTH_DEG) to the nearest angle that is
+    free on ALL the boards it meets — every other lane keeps its angle. Lanes
+    stay in their own pool (signal sector vs the upper antenna sector).
+    Returns ([(key, board or None, old, new)], number of grid slots in the stripe)."""
+    occ: dict = {}
+
+    def mark(b, a):
+        occ.setdefault(b, set()).add(round(a, 3))
+
+    for key, ln in lanes.items():
+        for b in ln["boards"]:
+            for a in ln.get("board_angles", {}).get(b, ln["angles"]):
+                mark(b, a)
+    for b, items in (debug or {}).items():
+        for a, _n in items:
+            mark(b, a)
+    sep = lambda a, c: abs(((a - c + 180) % 360) - 180)
+    sig, up = [a for a in angles if not _in_rib(a)], [a for a in upper_angles if not _in_rib(a)]
+    moved = []
+
+    min_sep = math.degrees(CAST_PITCH_MM / r) - 1e-6   # one full pitch from every pad (fans too)
+
+    def main_boards(ln):
+        """Boards where the lane sits at its main angle (not a per-board fan angle)."""
+        return [b for b in ln["boards"] if b not in ln.get("board_angles", {})]
+
+    def is_free(c, boards, skip=()):
+        return all(sep(c, o) >= min_sep for b in boards for o in occ.get(b, ())
+                   if (b, round(o, 3)) not in skip)
+
+    def blockers(c, boards, self_key):
+        """Lanes (key, angle) at c on any of `boards`, other than self_key."""
+        out = set()
+        for k2, l2 in lanes.items():
+            if k2 == self_key:
+                continue
+            for b in main_boards(l2):
+                if b in boards:
+                    for a2 in l2["angles"]:
+                        if sep(a2, c) < min_sep:
+                            out.add((k2, a2))
+        return out
+
+    def relocate(key, ln, a, c):
+        for b in main_boards(ln):
+            occ[b].discard(round(a, 3)); mark(b, c)
+        ln["angles"] = [c if x == a else x for x in ln["angles"]]
+        moved.append((key, None, a, c))
+
+    def pool_of(ln):
+        return sig if all(a in angles or _in_rib(a) for a in ln["angles"]) or not up else up
+
+    def pick(key, ln, a):
+        boards = main_boards(ln)
+        pool = pool_of(ln)
+        free = [c for c in pool if is_free(c, boards)]
+        if free:
+            return min(free, key=lambda c: sep(a, c))
+        # one-step displacement: take the nearest angle whose blockers (lanes
+        # that only collide on some of our boards) can each move to a free angle
+        for c in sorted(pool, key=lambda c: sep(a, c)):
+            bl = blockers(c, boards, key)
+            if not bl or any(lanes[k2].get("kind") in ("crown_payload", "crown_top") for k2, _ in bl):
+                continue
+            plan = []
+            for k2, a2 in bl:
+                l2 = lanes[k2]
+                b2 = main_boards(l2)
+                alt = [x for x in pool_of(l2) if sep(x, c) >= min_sep and is_free(x, b2)
+                       and all(sep(x, y) >= min_sep for _k, _a, y in plan)]
+                if not alt:
+                    break
+                plan.append((k2, a2, min(alt, key=lambda x: sep(a2, x))))
+            else:
+                for k2, a2, x in plan:
+                    relocate(k2, lanes[k2], a2, x)
+                if is_free(c, boards):
+                    return c
+        raise RuntimeError(f"castellations: no free angle for {key} {a:g}° on {boards}")
+
+    for key, ln in list(lanes.items()):
+        if ln.get("kind") in ("crown_payload", "crown_top"):
+            continue                    # crown tooth angles: compute's top-face crown, not the rim
+        for a in list(ln["angles"]):
+            if _in_rib(a):
+                relocate(key, ln, a, pick(key, ln, a))
+        for b, bas in list(ln.get("board_angles", {}).items()):
+            nb = []
+            for a in bas:
+                if _in_rib(a):
+                    free = [c for c in sig + up if is_free(c, [b])]
+                    if not free:
+                        raise RuntimeError(f"castellations: no free angle for {key}@{b} {a:g}°")
+                    c = min(free, key=lambda c: sep(a, c))
+                    occ[b].discard(round(a, 3)); mark(b, c)
+                    moved.append((key, b, a, c)); nb.append(c)
+                else:
+                    nb.append(a)
+            ln["board_angles"][b] = nb
+    for b, items in (debug or {}).items():
+        for i, (a, n) in enumerate(items):
+            if _in_rib(a):
+                free = [c for c in sig + up if is_free(c, [b])]
+                if not free:
+                    raise RuntimeError(f"castellations: no free angle for debug {n}@{b} {a:g}°")
+                c = min(free, key=lambda c: sep(a, c))
+                occ[b].discard(round(a, 3)); mark(b, c)
+                items[i] = (c, n); moved.append((n, b, a, c))
+    for e in plug or []:
+        if _in_rib(e["angle"]):
+            raise RuntimeError(f"castellations: plug exit {e['net']} at {e['angle']:g}° in the rib stripe")
+    n_in = sum(1 for a in angles + upper_angles if _in_rib(a))
+    return moved, n_in
 
 
 # DEBUG castellations: board-local debug nets on a castellation of their own
@@ -906,6 +1049,50 @@ def lane_budget(design, panel, boards, cone_exits=None) -> dict:
                                   lane_policy=pol, quiet=True)
         out[pol] = {"n_angles": c["n_angles"], "n_used": c["n_used"],
                     "overflow": c["overflow"]}
+    return out
+
+
+RIB_JOINT_MANF_PN = "RIB_JOINT"
+
+
+def place_rib_joints(design, panel, boards, *, connect) -> dict:
+    """One plated GND half-slot per stack board at the copper rib's angle
+    (cavities.ALIGN_NOTCH_ANGLE_DEG): an oval PTH slot ALIGN_NOTCH_SLOT_MM
+    (radial × tangential) centred on the outline, so the outline cut leaves a
+    1 mm deep plated notch — the rib's solder joint and the board's heat exit.
+    Chip J_RIB_<board> (manf "project", not in the BOM), one pad on GND,
+    face copper tented (the rings bear next to it). Returns {board: chip}."""
+    from smash.state.topology.placement import Placement
+    from smash.layout import cavities as CAV
+    chain = [n for n in (panel.snake_chain or []) if n in boards
+             and not n.startswith("spacer_") and not getattr(boards[n], "is_spacer", False)]
+    M = board_fold_transforms(panel, chain)
+    rad, tan_ = CAV.ALIGN_NOTCH_SLOT_MM
+    ring = RIB_PAD_RING_MM                         # face annulus round the slot
+    out = {}
+    for b in chain:
+        if b not in M:
+            continue
+        g = getattr(boards[b], "geometry", None)
+        r = getattr(g, "outline_radius_mm", None) or 17.0
+        x, y = _local_xy(M[b], CAV.ALIGN_NOTCH_ANGLE_DEG, r)
+        radial_is_x = abs(x) >= abs(y)            # fold maps are signed permutations
+        dr, dt = (rad, tan_) if radial_is_x else (tan_, rad)
+        pad = Pad(num="1", position_mm=(x, y),
+                  size_mm=(dr + 2 * ring, dt + 2 * ring), shape="oval", layer="*.Cu",
+                  drill_mm=min(rad, tan_), drill_slot_mm=(dr, dt), paste=False,
+                  solder_mask_expansion_mm=-(min(rad, tan_) / 2 + ring), note="castellated")
+        fp = Footprint(name=f"RibJoint_{b}", package_class="board-edge plated half-slot",
+                       pads=[pad], size_mm=(2 * r, 2 * r), height_mm=0.0, source="project")
+        chip = design.add_chip(
+            ref=f"J_RIB_{b}", board_tag=b, manf="project", manf_pn=RIB_JOINT_MANF_PN,
+            name=RIB_JOINT_MANF_PN, footprint=fp, pins=[Pin(num="1", name="GND")],
+            weight_g=0.0, height_mm=0.0,
+            note="plated GND half-slot = the copper rib's notch (soldered to the rib)")
+        connect("GND", chip.pin("1"))
+        boards[b].chip_placements.append(Placement(
+            position_mm=(0.0, 0.0), rotation_deg=0.0, item=chip, face="top", locked=True))
+        out[b] = chip
     return out
 
 

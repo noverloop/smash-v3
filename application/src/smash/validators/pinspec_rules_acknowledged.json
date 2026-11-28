@@ -32,8 +32,6 @@
  "P3 U_AWR.P18": "AWR1843 analog test / GPADC ball, unused; no connection requirement in SWRS236C.",
  "P3 U_AWR.R18": "AWR1843 analog test / GPADC ball, unused; no connection requirement in SWRS236C.",
  "P3 U_AWR.T18": "AWR1843 analog test / GPADC ball, unused; no connection requirement in SWRS236C.",
- "P3 J_DEV_USB.A8": "USB-C SBU1/2: unused in a USB 2.0 sink, left open (USB Type-C spec).",
- "P3 J_DEV_USB.B8": "USB-C SBU1/2: unused in a USB 2.0 sink, left open (USB Type-C spec).",
  "P3 U_DEV_ESD.4": "USBLC6-4 spare channel (I/O3/I/O4): only D+/D- are protected; unused channels may be left open.",
  "P3 U_DEV_ESD.6": "USBLC6-4 spare channel (I/O3/I/O4): only D+/D- are protected; unused channels may be left open.",
  "P3 U_IMU1.11": "ISM330DLC SDO_Aux: DS12171 Table 1 mode 1 'connect to VDD_IO or leave unconnected'.",

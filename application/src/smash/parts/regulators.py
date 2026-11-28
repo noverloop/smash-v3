@@ -544,6 +544,77 @@ def add_tps61175pwpr(design, ref: str, **overrides) -> Chip:
     return design.add_chip(ref=ref, **fields)
 
 
+def _tps61178_rnw_footprint() -> Footprint:
+    """TI RNW0013A (VQFN-HR 13, 3.0 × 3.5 × 1.0 mm) land pattern example
+    (4222804/C, TPS61178 DS SLVSDA7E p.38), smash y-up, top view: pads 1-5
+    down the left column and 9-13 up the right column — 0.70 × 0.25 at 0.50
+    pitch, columns at x = ±1.60; pads 6 (PGND), 7 (SW), 8 (VOUT) are 0.25 ×
+    3.40 bars at x = −0.55 / 0 / +0.55. Pads 6-8 are solder-mask defined
+    (mask 0.05 inside the metal) — the layout EE applies that on the bars."""
+    pads = []
+    for i in range(5):
+        y = 1.0 - 0.5 * i
+        pads.append(Pad(num=str(1 + i), position_mm=(-1.6, y), size_mm=(0.70, 0.25), shape="rect"))
+        pads.append(Pad(num=str(13 - i), position_mm=(1.6, y), size_mm=(0.70, 0.25), shape="rect"))
+    for num, x in (("6", -0.55), ("7", 0.0), ("8", 0.55)):
+        pads.append(Pad(num=num, position_mm=(x, 0.0), size_mm=(0.25, 3.40), shape="rect"))
+    return Footprint(
+        name="TI_RNW0013A_VQFN-HR-13", package_class="VQFN-HR-13 (3.0×3.5)",
+        pads=sorted(pads, key=lambda p: int(p.num)),
+        body_outline=[(-1.5, -1.75), (1.5, -1.75), (1.5, 1.75), (-1.5, 1.75)],
+        courtyard=[(-2.2, -2.0), (2.2, -2.0), (2.2, 2.0), (-2.2, 2.0)],
+        pitch_mm=0.50, size_mm=(3.0, 3.5), height_mm=1.0,
+        model_3d_path=None, source="datasheet",
+    )
+
+
+def add_tps61178rnwr(design, ref: str, **overrides) -> Chip:
+    """TI TPS61178RNWR — 20 V / 10 A synchronous boost, auto-PFM, VIN 2.7…20 V,
+    VOUT 4.5…20 V, VREF 1.198 V, current limit set by R_LIMIT (kΩ = 745 / A),
+    f_SW set by R_FREQ (T = 3·1.8 pF·R + 50 ns), OVP 21 V, TJ −40…150 °C abs /
+    −40…125 °C recommended (DS SLVSDA7E). Integrated high-side FET: no
+    Schottky. VQFN-HR 13 (RNW) 3.0 × 3.5 × 1.0 mm.
+
+    Pins (DS §6): 1 FREQ/SYNC, 2 AGND, 3 ILIMIT, 4 COMP, 5 FB, 6 PGND, 7 SW,
+    8 VOUT, 9 DISDRV (load-disconnect gate drive; floats if unused), 10 VCC
+    (internal regulator, ≥ 1 µF), 11 EN (800 kΩ internal pull-down), 12 VIN,
+    13 BST (≥ 0.1 µF to SW).
+
+    Heat sourcing rounds 36-38 (availability/decisions.csv): replaces the
+    TPS61175PWPR (TA −40…85 °C); Mouser 1,098 (Philippines) / Digi-Key 226 (US);
+    alternate TPS611781RNWR (forced PWM, same land)."""
+    pn = "TPS61178RNWR"
+    fields = dict(
+        manf="Texas Instruments", manf_pn=pn, canonical_id=canonical_id(pn), name=pn, value=pn,
+        description=("Synchronous boost 10 A switch, V_IN 2.7..20 V, V_OUT 4.5..20 V, "
+                     "adjustable current limit + f_SW, VQFN-HR-13 3.0×3.5"),
+        datasheet="application/src/smash/parts/sources/TPS61178RNWR/tps61178.pdf",
+        standards=["ESD HBM ±2 kV", "ESD CDM ±500 V"],
+        package="VQFN-HR-13 (RNW) 3.0×3.5", size_mm=(3.0, 3.5), height_mm=1.0,
+        temp_range_c=(-40, 125), voltage_rating_v=23.0,
+        i_rms_a=10.0, rth_ja_cw=60.2, tj_max_c=150.0,
+        pins=[
+            Pin(num="1", name="FREQ", aliases=["FREQ/SYNC", "SYNC"], type="input"),
+            Pin(num="2", name="AGND", type="ground"),
+            Pin(num="3", name="ILIMIT", type="input"),
+            Pin(num="4", name="COMP", type="io"),
+            Pin(num="5", name="FB", type="input"),
+            Pin(num="6", name="PGND", type="ground"),
+            Pin(num="7", name="SW", type="io"),
+            Pin(num="8", name="VOUT", type="power"),
+            Pin(num="9", name="DISDRV", type="output", note="load-disconnect FET drive; float if unused"),
+            Pin(num="10", name="VCC", type="power", note="internal regulator, ≥ 1 µF to GND"),
+            Pin(num="11", name="EN", type="input"),
+            Pin(num="12", name="VIN", type="power"),
+            Pin(num="13", name="BST", type="power", note="≥ 0.1 µF to SW"),
+        ],
+        footprint=_tps61178_rnw_footprint(),
+        note="TI TPS61178 DS SLVSDA7E (Aug 2019); land RNW0013A example board layout.",
+    )
+    fields.update(overrides)
+    return design.add_chip(ref=ref, **fields)
+
+
 def _mcp1640_dfn8_mc_footprint() -> Footprint:
     """MCP1640 8-lead 2×3×0.9 mm DFN (MC), Microchip drawing C04-2123B
     recommended land pattern (DS20002234E p26): pitch 0.50, pads 0.30 × 0.75

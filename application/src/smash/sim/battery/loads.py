@@ -72,9 +72,10 @@ RADAR_CHIRP_EXTRA = Load("AWR1843 active frame (RF rail to 1.5 A)", "AWR_1V3", 1
                          "DS T6-3/6-4 est")
 FIN_STEP_EXTRA = Load("one fin driver step (~5 W, firmware-staggered)", "COMP_5V", 4.0 / 5.03,
                       "old (5 W/driver) — winding R not in netlist")
-# 25 µm × 30 mm nichrome (≈ 67 Ω) at the 11.9 V nominal (DAC mid-scale):
-# 0.18 A → 2.1 W; firmware range 0.9–3.8 W (7.9–15.9 V, generator docstring)
-CUTTER_V_NOMINAL = 11.9
+# 25 µm × 30 mm nichrome (≈ 67 Ω) at the 11.8 V nominal (DAC mid-scale):
+# 0.18 A → 2.1 W; firmware range 0.9–3.7 W (7.8–15.8 V, generator cutter block)
+# OLD: 11.9 V nominal, 0.9–3.8 W (7.9–15.9 V)
+CUTTER_V_NOMINAL = 11.8   # TPS61178 DAC mid-scale (2026-11-28); OLD: 11.9 (TPS61175 divider)
 CUTTER_W_PER_SECTOR = 2.1
 
 

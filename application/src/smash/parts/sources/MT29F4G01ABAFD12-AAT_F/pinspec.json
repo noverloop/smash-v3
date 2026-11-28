@@ -1,0 +1,195 @@
+{
+  "_meta": {
+    "manf_pn": "MT29F4G01ABAFD12-AAT:F",
+    "datasheet": "Micron m70a_4gb_3v_nand_spi.pdf Rev. G 8/19 (4Gb 3.3V x1/x2/x4 SPI NAND, MT29F4G01ABAFDWB / -ABAFD12)",
+    "datasheet_section": "Figure 3 (8-pin U-PDFN, top view) + Table 1 (SPI pin descriptions) + Tables 15/16 (abs max / operating conditions)",
+    "package": "T-PBGA-24 6×8×1.2 mm, 1.0 mm pitch, 5×5 (A1 depopulated)",
+    "verified_by": "verified 2026-11-24 (Claude, from the PDF)",
+    "verified_from_pdf": "application/src/smash/parts/sources/MT29F4G01ABAFDWB-IT_F/m70a_4gb_3v_nand_spi.pdf",
+    "notes": "Orderable MT29F4G01ABAFDWB-IT:F. The other PDFs in this folder are a Micron product page and a proxy datasheet for a different die (MT29F4G01AAADD, BGA) — not the pinout source. I/O abs max = VCC abs max (-0.6..4.6 V). [temp] DS Table 15 Absolute Maximum Ratings: operating temperature (ambient) TA −40…85 °C; IT = Industrial | MT29F4G01ABAFD12-AAT:F: AAT = TA −40…105 °C, 24-ball T-PBGA 6×8 (Rev. G Figure 4; other balls NC, C1 DNU) (heat sourcing 2026-11-28 (availability/decisions.csv)); pins copied from MT29F4G01ABAFDWB-IT_F.",
+    "operating_temp_c": [
+      -40,
+      105
+    ]
+  },
+  "pins": [
+    {
+      "num": "C2",
+      "name": "CS#",
+      "type": "input",
+      "aliases": [
+        "CS"
+      ],
+      "voltage_range_v": [
+        -0.6,
+        4.6
+      ],
+      "note": "Chip select, active low; a falling edge is required after power-up before the first command"
+    },
+    {
+      "num": "D2",
+      "name": "SO/IO1",
+      "type": "io",
+      "aliases": [
+        "SO",
+        "IO1",
+        "DO"
+      ],
+      "note": "Serial out / IO1 (x2/x4 modes)"
+    },
+    {
+      "num": "C4",
+      "name": "WP#/IO2",
+      "type": "io",
+      "aliases": [
+        "WP#",
+        "IO2"
+      ],
+      "note": "Write protect (input in x1/x2) / IO2 in x4; must not be driven by the host during x4 READ"
+    },
+    {
+      "num": "B3",
+      "name": "VSS",
+      "type": "ground",
+      "aliases": [
+        "GND"
+      ]
+    },
+    {
+      "num": "D3",
+      "name": "SI/IO0",
+      "type": "io",
+      "aliases": [
+        "SI",
+        "IO0",
+        "DI"
+      ],
+      "note": "Serial in / IO0 (x2/x4 modes)"
+    },
+    {
+      "num": "B2",
+      "name": "SCK",
+      "type": "input",
+      "aliases": [
+        "CLK"
+      ],
+      "note": "Serial clock; hold at VCC or GND (mode 3/0) while CS# is high"
+    },
+    {
+      "num": "D4",
+      "name": "HOLD#/IO3",
+      "type": "io",
+      "aliases": [
+        "HOLD#",
+        "IO3"
+      ],
+      "note": "HOLD disabled by default (standard PNs); IO3 in x4; must not be driven by the host during x4 READ"
+    },
+    {
+      "num": "B4",
+      "name": "VCC",
+      "type": "power",
+      "voltage_range_v": [
+        2.7,
+        3.6
+      ],
+      "note": "2.7-3.6 V (3.3 V typ), Table 16; abs max 4.6 V, Table 15"
+    },
+    {
+      "num": "A2",
+      "name": "NC",
+      "type": "nc",
+      "note": "m70a Rev. G Figure 4: no connect"
+    },
+    {
+      "num": "A3",
+      "name": "NC",
+      "type": "nc",
+      "note": "m70a Rev. G Figure 4: no connect"
+    },
+    {
+      "num": "A4",
+      "name": "NC",
+      "type": "nc",
+      "note": "m70a Rev. G Figure 4: no connect"
+    },
+    {
+      "num": "A5",
+      "name": "NC",
+      "type": "nc",
+      "note": "m70a Rev. G Figure 4: no connect"
+    },
+    {
+      "num": "B1",
+      "name": "NC",
+      "type": "nc",
+      "note": "m70a Rev. G Figure 4: no connect"
+    },
+    {
+      "num": "B5",
+      "name": "NC",
+      "type": "nc",
+      "note": "m70a Rev. G Figure 4: no connect"
+    },
+    {
+      "num": "C1",
+      "name": "DNU",
+      "type": "nc",
+      "note": "m70a Rev. G Figure 4: do not use — leave unconnected"
+    },
+    {
+      "num": "C3",
+      "name": "NC",
+      "type": "nc",
+      "note": "m70a Rev. G Figure 4: no connect"
+    },
+    {
+      "num": "C5",
+      "name": "NC",
+      "type": "nc",
+      "note": "m70a Rev. G Figure 4: no connect"
+    },
+    {
+      "num": "D1",
+      "name": "NC",
+      "type": "nc",
+      "note": "m70a Rev. G Figure 4: no connect"
+    },
+    {
+      "num": "D5",
+      "name": "NC",
+      "type": "nc",
+      "note": "m70a Rev. G Figure 4: no connect"
+    },
+    {
+      "num": "E1",
+      "name": "NC",
+      "type": "nc",
+      "note": "m70a Rev. G Figure 4: no connect"
+    },
+    {
+      "num": "E2",
+      "name": "NC",
+      "type": "nc",
+      "note": "m70a Rev. G Figure 4: no connect"
+    },
+    {
+      "num": "E3",
+      "name": "NC",
+      "type": "nc",
+      "note": "m70a Rev. G Figure 4: no connect"
+    },
+    {
+      "num": "E4",
+      "name": "NC",
+      "type": "nc",
+      "note": "m70a Rev. G Figure 4: no connect"
+    },
+    {
+      "num": "E5",
+      "name": "NC",
+      "type": "nc",
+      "note": "m70a Rev. G Figure 4: no connect"
+    }
+  ]
+}

@@ -1,4 +1,10 @@
-"""Steady-state thermal sim — RC network solver for the snake stack.
+"""Thermal sims.
+
+The tower as built (potted, PEEK-LDS sleeve, 1090 SI): `smash.sim.thermal.tower`
+(`python -m smash.sim.thermal.tower`). The RC-network modules below are
+LEGACY: they model the retired flex-snake stack in a Ø50 housing.
+
+OLD: Steady-state thermal sim — RC network solver for the snake stack.
 
   topology.build_graph(chain, boards, fab=…) → ThermalGraph
   solve.solve(graph) → {node_name: T_°C}

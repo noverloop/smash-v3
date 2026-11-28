@@ -264,6 +264,7 @@ def add_mt29f4g01abafd12_aat_f(design, ref: str, **overrides) -> Chip:
     fields = _flash_factory(
         manf="Micron",
         pn="MT29F4G01ABAFD12-AAT_F",
+        manf_pn="MT29F4G01ABAFD12-AAT:F",       # Micron's orderable part number
         ds_name="MT29F4G01ABAFDWB-IT_F.pdf",   # shared family DS
         fp_mod_name="BGA24C100P5X5_600X800X120.kicad_mod",
         fp_class="VFBGA-24 (6×8 mm)",
@@ -283,10 +284,27 @@ def add_mt29f4g01abafd12_aat_f(design, ref: str, **overrides) -> Chip:
         rth_jc_cw=None,
         tj_max_c=None,
         note=(
-            "Automotive (AAT) variant of the MT29F4G01ABA family. "
-            "VFBGA-24 package, 1.0 mm pitch, 5×5 ball matrix."
+            "Automotive (AAT) variant of the MT29F4G01ABA family: same die as "
+            "the WB (U-PDFN-8) part, TA −40…+105 °C (m70a Rev. G, part "
+            "numbering: AAT = −40…+105 °C, 12 = 24-ball TBGA 6×8×1.2). "
+            "T-PBGA-24, 1.0 mm pitch, 5×5 matrix (A1 depopulated)."
         ),
     )
+    fields.update(temp_range_c=(-40, 105), height_mm=1.2, size_mm=(6.0, 8.0))
+    fields["footprint"].model_rotate_deg = (-90.0, 0.0, 0.0)   # SamacSys STEP is Y-up
+    for _p in fields["pins"]:                      # SamacSys "S0"/"S1" → datasheet SO/SI
+        _fix = {"S0/IO1": "SO/IO1", "S1/IO0": "SI/IO0"}.get(_p.name)
+        if _fix:
+            _p.aliases = list(_p.aliases or []) + [_p.name]
+            _p.name = _fix
+    # Ball map: m70a Rev. G Figure 4 (24-ball T-PBGA, balls down) — B2 SCK,
+    # B3 VSS, B4 VCC, C2 CS#, C4 WP#/IO2, D2 SO/IO1, D3 SI/IO0, D4 HOLD#/IO3,
+    # C1 DNU, the rest NC (the SamacSys symbol spells SO/SI as "S0"/"S1";
+    # renamed below, the vendor spelling kept as an alias).
+    type_pins_by_base(fields["pins"], {
+        "CS#": "input", "SCK": "input", "SI/IO0": "io", "SO/IO1": "io",
+        "WP#/IO2": "io", "HOLD#/IO3": "io", "VCC": "power", "VSS": "ground",
+        "DNU": "nc", "NC": "nc"})
     fields.update(overrides)
     return design.add_chip(ref=ref, **fields)
 

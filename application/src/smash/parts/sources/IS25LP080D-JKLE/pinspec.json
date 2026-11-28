@@ -1,0 +1,143 @@
+{
+  "_meta": {
+    "manf_pn": "IS25LP080D-JKLE",
+    "datasheet": "ISSI IS25LP080D / IS25WP080D/040D/020D Rev. B13 (2021-06-22)",
+    "datasheet_section": "§1 Pin Configuration (8-contact WSON 6x5, K), §2 Pin Descriptions, §6.1 Status Register, §9.1-9.2, §10.6 WSON 6x5 outline, §11 Ordering",
+    "package": "8-WSON 6x5x0.8 mm max (A 0.70/0.75/0.80), 1.27 mm pitch, exposed pad D2 3.4 x E2 4.0 mm, b 0.40, L 0.60",
+    "verified_by": "heat sourcing round 41, 2026-11-28",
+    "verified_from_pdf": "http://datasheet.octopart.com/IS25LP080D-JKLE-ISSI-datasheet-180100955.pdf",
+    "notes": "J = standard option (QE = 0 from the factory), K = 8-contact WSON 6x5, L = RoHS, E = Extended −40…105 °C. Pin 7 = HOLD# or RESET# (function register; HOLD# by default) / IO3. EP: 'connect to GND or floating' (§10.6 note 2). QE = status register bit 6, non-volatile; BP0-3, SRWD = 0 from the factory (§6.1). JEDEC ID 9Dh 60h 14h (Table 8.5). [height] 0.8 mm max. [temp] §9.2 Operating range Extended Grade E −40…105 °C.",
+    "height_max_mm": 0.8,
+    "operating_temp_c": [
+      -40,
+      105
+    ],
+    "abs_max_checked": "2026-11-28 from IS25LP080D-JKLE/is25lp080d.pdf (Rev. B13)",
+    "abs_max_notes": "§9.1: VCC −0.5…+6.0 V (IS25LP); input / output pins −0.5 V…VCC+0.5 V; ESD HBM ±2 kV. No rating for EP."
+  },
+  "pins": [
+    {
+      "num": "1",
+      "name": "CS#",
+      "type": "input",
+      "aliases": [
+        "CE#"
+      ],
+      "note": "chip select, active low",
+      "max_over": {
+        "pin": "VCC",
+        "v": 0.5
+      },
+      "abs_max_ref": "is25lp080d.pdf p.96 §9.1 Absolute Maximum Ratings: input/output voltage −0.5…VCC+0.5 V"
+    },
+    {
+      "num": "2",
+      "name": "SO/SIO1",
+      "type": "io",
+      "aliases": [
+        "SO",
+        "SIO1"
+      ],
+      "max_over": {
+        "pin": "VCC",
+        "v": 0.5
+      },
+      "abs_max_ref": "is25lp080d.pdf p.96 §9.1 Absolute Maximum Ratings: input/output voltage −0.5…VCC+0.5 V"
+    },
+    {
+      "num": "3",
+      "name": "WP#/SIO2",
+      "type": "io",
+      "aliases": [
+        "WP#",
+        "SIO2"
+      ],
+      "note": "WP# when QE = 0, IO2 when QE = 1; [connect] DS §2 Pin Descriptions",
+      "unused": "open",
+      "max_over": {
+        "pin": "VCC",
+        "v": 0.5
+      },
+      "abs_max_ref": "is25lp080d.pdf p.96 §9.1 Absolute Maximum Ratings: input/output voltage −0.5…VCC+0.5 V"
+    },
+    {
+      "num": "4",
+      "name": "GND",
+      "type": "ground",
+      "aliases": [
+        "VSS"
+      ],
+      "connect": "gnd",
+      "note": "[connect] DS §4 Pin Description: GND"
+    },
+    {
+      "num": "5",
+      "name": "SI/SIO0",
+      "type": "io",
+      "aliases": [
+        "SI",
+        "SIO0"
+      ],
+      "max_over": {
+        "pin": "VCC",
+        "v": 0.5
+      },
+      "abs_max_ref": "is25lp080d.pdf p.96 §9.1 Absolute Maximum Ratings: input/output voltage −0.5…VCC+0.5 V"
+    },
+    {
+      "num": "6",
+      "name": "SCLK",
+      "type": "input",
+      "aliases": [
+        "SCK"
+      ],
+      "max_over": {
+        "pin": "VCC",
+        "v": 0.5
+      },
+      "abs_max_ref": "is25lp080d.pdf p.96 §9.1 Absolute Maximum Ratings: input/output voltage −0.5…VCC+0.5 V"
+    },
+    {
+      "num": "7",
+      "name": "HOLD#/SIO3",
+      "type": "io",
+      "aliases": [
+        "HOLD#",
+        "RESET#",
+        "SIO3",
+        "IO3"
+      ],
+      "note": "HOLD# or RESET# per the function register (HOLD# by default) when QE = 0; IO3 when QE = 1; [connect] DS §2 Pin Descriptions",
+      "unused": "open",
+      "max_over": {
+        "pin": "VCC",
+        "v": 0.5
+      },
+      "abs_max_ref": "is25lp080d.pdf p.96 §9.1 Absolute Maximum Ratings: input/output voltage −0.5…VCC+0.5 V"
+    },
+    {
+      "num": "8",
+      "name": "VCC",
+      "type": "power",
+      "aliases": [
+        "VDD"
+      ],
+      "voltage_range_v": [
+        2.3,
+        3.6
+      ],
+      "connect": "supply",
+      "note": "[connect] DS §2 Pin Descriptions: VCC 2.3-3.6 V",
+      "max_v": 6.0,
+      "abs_max_ref": "is25lp080d.pdf p.96 §9.1 Absolute Maximum Ratings: VCC (IS25LP) −0.5…+6.0 V"
+    },
+    {
+      "num": "9",
+      "name": "EP",
+      "type": "passive",
+      "aliases": [],
+      "note": "exposed pad: leave floating or connect to the same GND as pin 4 only; no other net; avoid vias/traces under it (§18-4 note); [connect] DS §18-4 note (p78): leave EP floating or connect to the same ground as GND pin; no other net",
+      "connect": "open_or_gnd"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "_meta": {
+    "manf_pn": "VSMB1940ITX01",
+    "datasheet": "Vishay VSMB1940ITX01 Doc 84258 Rev 1.2 (24-Mar-2025)",
+    "datasheet_section": "p.4 Package dimensions (drawing 6.541-5064.01-4) + recommended solder pad",
+    "package": "0805 2.0 x 1.25 x 0.85 mm",
+    "verified_by": "audit 2026-11-28 (Claude, from the PDF)",
+    "verified_from_pdf": "application/src/smash/parts/sources/VSMB1940ITX01/vsmb1940itx01.pdf",
+    "notes": "Terminals labelled Anode / Cathode in the drawing (6.541-5064.01-4); recommended pads 2 × (1.0 × 1.45), 0.6 gap. AEC-Q101, MSL 4 (72 h floor life, J-STD-020). Tamb −40…105 °C, Tj 110 °C, RthJA 270 K/W: IF derates to ≈ 13 mA DC at 105 °C (Fig. 2; FIRMWARE_RULES #51). [height] 0.95 mm max (0.85 ±0.1).",
+    "height_max_mm": 0.95,
+    "operating_temp_c": [
+      -40,
+      105
+    ]
+  },
+  "pins": [
+    {
+      "num": "1",
+      "name": "K",
+      "type": "passive",
+      "aliases": [
+        "Cathode"
+      ]
+    },
+    {
+      "num": "2",
+      "name": "A",
+      "type": "passive",
+      "aliases": [
+        "Anode"
+      ]
+    }
+  ]
+}

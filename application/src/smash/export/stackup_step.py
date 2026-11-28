@@ -522,6 +522,7 @@ def write_stackup_components_step(
 # (2026-11-19) sleeve / crown / nose colours in the components stackup
 _NOSE_PART_COLORS = {
     "core_sleeve":      (0.85, 0.80, 0.60, 0.45),   # PEEK-LDS, see-through
+    "align_rib":        (0.72, 0.45, 0.20, 1.0),    # copper alignment / heat rib (sleeve insert)
     "crown":            (0.55, 0.45, 0.30, 1.0),    # PEEK-LDS crown (darker)
     "nose_cone":        (0.85, 0.80, 0.60, 0.6),
     "nose_cap":         (0.95, 0.90, 0.75, 0.7),    # λ/2 radome lid + retaining tabs
@@ -589,7 +590,7 @@ def _add_sleeve_and_nose(cq, asm, sleeve_dir: pathlib.Path, nose_key, compute_to
     paths = [("core_sleeve", own if own is not None and own.exists()
               else sleeve_dir / "core_sleeve" / "core_sleeve.step")]
     if vd is not None:
-        paths += [(n, vd / f"{n}.step") for n in ("snap_ring", "nose_cone", "nose_cap", "retaining_ring",
+        paths += [(n, vd / f"{n}.step") for n in ("align_rib", "snap_ring", "nose_cone", "nose_cap", "retaining_ring",
                                                   "radome_insert", "optic_insert", "aop_dam", "lens")]
     cap = sleeve_dir / "aft_end_cap" / "aft_end_cap.step"   # aft public interface (z ≤ 0)
     if cap.exists():

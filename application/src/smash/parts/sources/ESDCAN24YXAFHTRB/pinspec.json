@@ -1,0 +1,51 @@
+{
+  "_meta": {
+    "manf_pn": "ESDCAN24YXAFHTRB",
+    "datasheet": "ROHM ESDCAN24YXAFH data sheet 2024/08/30 Rev.001",
+    "datasheet_section": "p.1 Outline / Inner Circuit / Absolute Maximum Rating / Characteristics; p.3 Dimensions (DFN1010-3W)",
+    "package": "DFN1010-3W 1.0x1.0 (0.95-1.05), A 0.35-0.45 mm",
+    "verified_by": "verified 2026-11-28 (Claude, from the PDF; dimension page is an image)",
+    "verified_from_pdf": "application/src/smash/parts/sources/ESDCAN24YXAFHTRB/ESDCAN24YXAFHTRB.pdf",
+    "notes": "2-line bidirectional CAN / CAN FD ESD: pins (1) and (2) to CANH / CANL, pin (3) (the large pad, D2 0.70-0.90 x E2 0.40-0.50) common to GND. VRWM 24 V, VBR 25.5-30.0 V at 1 mA, IR 100 nA max at 24 V, VCL 35.0 V max at 1 A / 38.5 V at 3 A (8/20 us), Ct 3.5 pF max, IEC 61000-4-2 +-15 kV contact / air, Ppp 220 W, Ipp 6.0 A, Tj 175 C. AEC-Q101. TRB = 3000-pc 180 mm reel, marking 4Y.",
+    "height_max_mm": 0.45,
+    "operating_temp_c": [
+      -55,
+      175
+    ],
+    "abs_max_checked": "2026-11-28 from application/src/smash/parts/sources/ESDCAN24YXAFHTRB/ESDCAN24YXAFHTRB.pdf"
+  },
+  "pins": [
+    {
+      "num": "1",
+      "name": "K1",
+      "type": "passive",
+      "aliases": [
+        "CATHODE1"
+      ],
+      "max_v_to": {
+        "CC": 24
+      },
+      "abs_max_ref": "ESDCAN24YXAFH DS p.1 Characteristics: VRWM 24 V (bidirectional; the Absolute Maximum Rating table gives no DC voltage). Stand-off, not a breakdown limit: keep the line's working voltage below it."
+    },
+    {
+      "num": "2",
+      "name": "K2",
+      "type": "passive",
+      "aliases": [
+        "CATHODE2"
+      ],
+      "max_v_to": {
+        "CC": 24
+      },
+      "abs_max_ref": "ESDCAN24YXAFH DS p.1 Characteristics: VRWM 24 V (bidirectional; the Absolute Maximum Rating table gives no DC voltage). Stand-off, not a breakdown limit: keep the line's working voltage below it."
+    },
+    {
+      "num": "3",
+      "name": "CC",
+      "type": "passive",
+      "aliases": [
+        "COMMON"
+      ]
+    }
+  ]
+}

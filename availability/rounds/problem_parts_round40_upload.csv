@@ -1,0 +1,5 @@
+Mfr Part Number,Manufacturer,Quantity,Customer Part Number,Description
+MX25V8035FZUJ,Macronix,1,U_AWR_FLASH R40,"8 Mb QSPI NOR USON-8 2x3 mm, -40..105 (low profile: the SOP-8 pushes the radar nose gap to 3.3 mm); check stock + origin"
+MX25V1635FZUJ,Macronix,1,U_AWR_FLASH alt R40,"16 Mb QSPI NOR USON-8 2x3 mm, -40..105; check stock + origin"
+IHLP2020BZER3R3M01,Vishay,1,L_ACTIVATE R40,"power inductor 3.3 uH IHLP-2020BZ-01 5.5x5.2x2.0 (TPS61178 boost); check stock + origin"
+IHLP2020BZER2R2M01,Vishay,1,L_ACTIVATE alt R40,"power inductor 2.2 uH IHLP-2020BZ-01 same body; check stock + origin"

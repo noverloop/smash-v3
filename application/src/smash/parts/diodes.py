@@ -419,8 +419,9 @@ def add_bas3005s_02lrh(design, ref: str, **overrides) -> Chip:
     Steering diode of the 4 × 4 parachute-restraint MATRIX: one in series with
     each nichrome wire (anode = its row line, cathode = its wire tab), on
     aft_end_board's TOP face in the holder floor's pocket. A wire draws
-    0.12–0.24 A (firmware-set cutter rail 7.9–15.9 V on ≈ 67 Ω) for ≈ 0.1–0.5 s
-    — under I_F; unselected columns float up to ≤ 15.9 V (< V_R 30 V).
+    0.12–0.24 A (firmware-set cutter rail 7.8–15.8 V on ≈ 67 Ω) for ≈ 0.1–0.5 s
+    — under I_F; unselected columns float up to ≤ 15.8 V (< V_R 30 V).
+    OLD: 7.9–15.9 V (TPS61175 rail).
 
     Footprint = the datasheet's TSLP-2-17 foot print (p.5): two 0.6 × 0.35 mm
     copper pads, 0.3 mm gap (0.65 mm pitch). Pin 1 = CATHODE (cathode marking
@@ -457,9 +458,10 @@ def add_rb550asa_30fht2rb(design, ref: str, **overrides) -> Chip:
     Steering diode of the 4 × 4 parachute-restraint MATRIX: one in series with
     each nichrome wire (anode = its row line, cathode = its wire tab), on
     aft_end_board's TOP face in the holder floor's pocket. A wire draws
-    0.12–0.24 A (firmware-set cutter rail 7.9–15.9 V on ≈ 67 Ω) for ≈ 0.1–0.5 s
-    — under I_O; unselected columns float up to ≤ 15.9 V (< V_R 30 V). A
-    shorted wire is cut by firmware within ms (FIRMWARE_RULES #18), inside the
+    0.12–0.24 A (firmware-set cutter rail 7.8–15.8 V on ≈ 67 Ω) for ≈ 0.1–0.5 s
+    — under I_O; unselected columns float up to ≤ 15.8 V (< V_R 30 V). A
+    shorted wire is cut by firmware within ms (FIRMWARE_RULES #44; OLD: #18,
+    7.9–15.9 V TPS61175 rail), inside the
     1 A one-cycle I_FSM.
 
     Land (ROHM gives none): terminals b 0.50 × L 0.25 mm on e = 0.65 mm
